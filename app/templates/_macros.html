@@ -1,0 +1,30 @@
+{% macro cat_badge(o) -%}
+<span class="badge c-{{ o.category }}" title="{{ CATEGORY_LABELS[o.category] }}"><span class="d"></span>{{ CATEGORY_LABELS[o.category] }}</span>
+{%- endmacro %}
+
+{% macro bars(items, unit='ofertas') -%}
+{% set mx = (items | map(attribute=1) | max) if items else 0 %}
+<div class="bars" role="list">
+  {% for name, val in items %}
+  <div class="bar-row" role="listitem" title="{{ name }}: {{ val }} {{ unit }}">
+    <div class="name">{{ name }}</div>
+    <div class="bar-track"><div class="bar-fill" style="width:{{ (val / mx * 82) if mx else 0 }}%"></div><span class="bar-val">{{ val }}</span></div>
+  </div>
+  {% else %}
+  <div class="muted">Sin datos todavía.</div>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro job_card(o) -%}
+<a class="job" href="/ofertas/{{ o.id }}">
+  <div class="title">{{ o.title }}</div>
+  <div class="meta">{{ o.company or 'Empresa no indicada' }}{% if o.location %} · {{ o.location }}{% endif %}</div>
+  <div class="row"><span class="pct" style="font-size:22px">{{ o.score }}%</span>{{ cat_badge(o) }}</div>
+</a>
+{%- endmacro %}
+
+
+{% macro status_badge(o) -%}
+<span class="status-pill st-{{ o.status }}" title="Estado: {{ STATUS_LABELS[o.status] }}"><span class="d"></span>{{ STATUS_LABELS[o.status] }}</span>
+{%- endmacro %}

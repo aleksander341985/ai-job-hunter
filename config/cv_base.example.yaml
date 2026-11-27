@@ -1,0 +1,158 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  CV base de EJEMPLO (candidata ficticia) · fuente única de la verdad del CV
+#  Copia este archivo como config/cv_base.yaml y reemplázalo con tu CV real
+#  (config/cv_base.yaml está en .gitignore: nunca se sube al repositorio).
+#
+#  La IA SOLO puede elegir, ordenar y reescribir lo que está aquí (y en el
+#  "banco de logros" de Configuración). Fechas, empresas, cargos y estudios se
+#  copian tal cual. Cada viñeta tiene un id que la IA debe citar.
+# ─────────────────────────────────────────────────────────────────────────────
+
+name: "MARÍA FERNANDA RÍOS DELGADO"
+file_prefix: "CV_Maria_Rios"
+contact:
+  location: {es: "Lima, Perú", en: "Lima, Peru"}
+  phone: "+51 900 000 000"
+  phone_note: {es: "(WhatsApp)", en: "(WhatsApp)"}
+  email: "maria.rios@example.com"
+  linkedin: "linkedin.com/in/ejemplo-maria-rios"
+
+headline:
+  es: "Gerente de Sistemas | Gestión de Servicios TI (ITIL) | Infraestructura y Continuidad Operativa"
+  en: "IT Systems Manager | IT Service Management (ITIL) | Infrastructure & Business Continuity"
+
+summary:
+  es: >-
+    Gerente de Sistemas con 16 años de experiencia en retail y servicios, 6 de ellos liderando un equipo de
+    9 personas. Portafolio de proyectos de TI, PMO, gestión de proveedores y presupuesto de TI (Capex y Opex).
+    Experiencia en infraestructura, redes, seguridad, consolidación de servidores (Hyper-V), Disaster Recovery,
+    SQL Server, ITSM (ITIL, Jira Service Management) y tableros en Power BI.
+  en: >-
+    IT Systems Manager with 16 years of experience in retail and services, 6 of them leading a 9-person team.
+    IT project portfolio, PMO, vendor management and IT budget (Capex and Opex). Experience in infrastructure,
+    networks, security, server consolidation (Hyper-V), Disaster Recovery, SQL Server, ITSM (ITIL, Jira Service
+    Management) and Power BI boards.
+
+experience:
+  - id: E1
+    company: "Retail Andino S.A.C."
+    location: {es: "Surco, Lima", en: "Surco, Lima, Peru"}
+    title: {es: "Gerente de Sistemas", en: "IT Systems Manager"}
+    dates: {es: "Ene 2021 – Oct 2026", en: "Jan 2021 – Oct 2026"}
+    duration: {es: "5 años 10 meses", en: "5 years 10 months"}
+    bullets:
+      - id: E1.1
+        es: "Dirigí un equipo de 9 personas (infraestructura, soporte y aplicaciones) y gestioné la demanda de TI de 8 áreas de negocio."
+        en: "Led a 9-person team (infrastructure, support and applications) and managed IT demand from 8 business areas."
+      - id: E1.2
+        es: "Impulsé con Ventas y Finanzas la digitalización de procesos: facturación electrónica y aprobaciones en línea."
+        en: "Drove process digitalization with Sales and Finance: e-invoicing and online approvals."
+      - id: E1.3
+        es: "Definí el portafolio anual de iniciativas de TI con criterios de valor, riesgo y esfuerzo, validado con la gerencia general."
+        en: "Defined the annual IT initiative portfolio using value, risk and effort criteria, validated with senior management."
+      - id: E1.4
+        es: "Implementé una PMO ligera con plantillas estándar, tablero de seguimiento quincenal y control de cambios."
+        en: "Set up a lightweight PMO with standard templates, a biweekly tracking board and change control."
+      - id: E1.5
+        es: "Creé tableros en Power BI de disponibilidad, incidentes y consumo de licencias para el comité de gerencia."
+        en: "Built Power BI boards for availability, incidents and license usage for the management committee."
+      - id: E1.6
+        es: "Administré un presupuesto de TI de S/ 3,2 millones (Capex y Opex) y renegocié contratos de enlaces y licencias con 18% de ahorro anual."
+        en: "Managed a PEN 3.2 million IT budget (Capex and Opex) and renegotiated network and licensing contracts, saving 18% per year."
+      - id: E1.7
+        es: "Implanté Jira Service Management con catálogo de servicios y SLAs por prioridad: -30% en tiempo medio de atención y 92% de cumplimiento de SLA."
+        en: "Rolled out Jira Service Management with a service catalog and priority-based SLAs: -30% average handling time and 92% SLA compliance."
+      - id: E1.8
+        es: "Consolidé 40 servidores físicos en un clúster Hyper-V de 3 nodos con monitoreo en Zabbix, reduciendo espacio y consumo eléctrico del centro de datos."
+        en: "Consolidated 40 physical servers into a 3-node Hyper-V cluster monitored with Zabbix, reducing data center space and power use."
+      - id: E1.9
+        es: "Establecí la gestión de cambios con un CAB semanal, pruebas en ambiente de calidad y plan de reversa."
+        en: "Established change management with a weekly CAB, QA environment testing and rollback plans."
+      - id: E1.10
+        es: "Diseñé el plan de Disaster Recovery del ERP en SQL Server con backups diarios en la nube, simulacros semestrales y un RTO de 4 horas."
+        en: "Designed the Disaster Recovery plan for the SQL Server ERP with daily cloud backups, semiannual drills and a 4-hour RTO."
+      - id: E1.11
+        es: "Lideré el despliegue de Wi-Fi corporativo y SD-WAN en 20 locales comerciales."
+        en: "Led the rollout of corporate Wi-Fi and SD-WAN across 20 retail locations."
+
+  - id: E2
+    company: "Servicios Integrales del Pacífico S.A."
+    location: {es: "San Isidro, Lima", en: "San Isidro, Lima, Peru"}
+    title: {es: "Analista Senior de Infraestructura", en: "Senior Infrastructure Analyst"}
+    dates: {es: "Mar 2014 – Dic 2020", en: "Mar 2014 – Dec 2020"}
+    duration: {es: "6 años 10 meses", en: "6 years 10 months"}
+    bullets:
+      - id: E2.1
+        es: "Participé en la migración del correo corporativo a Microsoft 365 para 600 usuarios."
+        en: "Took part in migrating corporate email to Microsoft 365 for 600 users."
+      - id: E2.2
+        es: "Administré servidores Windows Server y Active Directory en dos centros de datos."
+        en: "Administered Windows Server and Active Directory across two data centers."
+      - id: E2.3
+        es: "Configuré VPN, VLAN y reglas de firewall para la red corporativa y las sedes remotas."
+        en: "Configured VPN, VLANs and firewall rules for the corporate network and remote sites."
+      - id: E2.4
+        es: "Documenté la arquitectura de infraestructura y los procedimientos de backup y restauración."
+        en: "Documented the infrastructure architecture and backup and restore procedures."
+
+  - id: E3
+    company: "Distribuidora del Sur S.A.C."
+    location: {es: "Arequipa", en: "Arequipa, Peru"}
+    title: {es: "Analista de Sistemas", en: "Systems Analyst"}
+    dates: {es: "Feb 2011 – Feb 2014", en: "Feb 2011 – Feb 2014"}
+    duration: {es: "3 años", en: "3 years"}
+    bullets:
+      - id: E3.1
+        es: "Administré la infraestructura de comunicaciones en 4 sedes regionales y supervisé proyectos tecnológicos de acceso remoto."
+        en: "Administered the communications infrastructure across 4 regional sites and supervised remote-access technology projects."
+      - id: E3.2
+        es: "Brindé soporte técnico de nivel 2 a más de 150 usuarios."
+        en: "Provided level 2 technical support to more than 150 users."
+
+  - id: E4
+    company: "Comercial Lima Norte S.A."
+    location: {es: "Lima", en: "Lima, Peru"}
+    title: {es: "Técnica de Soporte", en: "Support Technician"}
+    dates: {es: "Ene 2010 – Ene 2011", en: "Jan 2010 – Jan 2011"}
+    duration: {es: "1 año", en: "1 year"}
+    bullets:
+      - id: E4.1
+        es: "Instalé computadoras, impresoras y cableado de red en oficinas, y atendí la mesa de ayuda de nivel 1."
+        en: "Installed computers, printers and network cabling in offices and handled level 1 help desk tickets."
+
+education:
+  - title: {es: "Maestría en Dirección de Tecnologías de Información", en: "Master's Degree in IT Management"}
+    school: "Universidad de Ejemplo, Lima"
+    dates: {es: "Mar 2022 – Dic 2023", en: "Mar 2022 – Dec 2023"}
+  - title: {es: "Ingeniera de Sistemas (titulada)", en: "Systems Engineer (licensed)"}
+    school: "Universidad Nacional de Ejemplo, Arequipa"
+    dates: {es: "Mar 2005 – Dic 2010", en: "Mar 2005 – Dec 2010"}
+
+courses:
+  - {es: "ITIL 4 Foundation (2024)", en: "ITIL 4 Foundation (2024)"}
+  - {es: "Power BI para la gestión (2025)", en: "Power BI for management (2025)"}
+
+skills:
+  - {id: S1, es: "Business Partner TI", en: "IT Business Partner"}
+  - {id: S2, es: "Operaciones y logística", en: "Operations and logistics"}
+  - {id: S3, es: "Hoja de ruta (roadmap) y plan de proyectos TI", en: "IT roadmap and project planning"}
+  - {id: S4, es: "Gestión de demanda y priorización", en: "Demand management and prioritization"}
+  - {id: S5, es: "Gestión de proyectos TI", en: "IT project management"}
+  - {id: S6, es: "Gobernanza de proyectos", en: "Project governance"}
+  - {id: S7, es: "Automatización", en: "Automation"}
+  - {id: S8, es: "Liderazgo de equipos", en: "Team leadership"}
+  - {id: S9, es: "Gestión de proveedores y contratos", en: "Vendor and contract management"}
+  - {id: S10, es: "Presupuesto de TI (Capex y Opex)", en: "IT budget (Capex and Opex)"}
+  - {id: S11, es: "KPIs y SLAs", en: "KPIs and SLAs"}
+  - {id: S12, es: "Power BI", en: "Power BI"}
+  - {id: S13, es: "ITIL 4", en: "ITIL 4"}
+  - {id: S14, es: "ITSM (Jira Service Management)", en: "ITSM (Jira Service Management)"}
+  - {id: S15, es: "Infraestructura y redes", en: "Infrastructure and networks"}
+  - {id: S16, es: "Seguridad perimetral (firewalls)", en: "Perimeter security (firewalls)"}
+  - {id: S17, es: "Hyper-V", en: "Hyper-V"}
+  - {id: S18, es: "Disaster Recovery", en: "Disaster Recovery"}
+  - {id: S19, es: "SQL Server", en: "SQL Server"}
+  - {id: S20, es: "Windows Server", en: "Windows Server"}
+  - {id: S21, es: "Active Directory", en: "Active Directory"}
+  - {id: S22, es: "Zabbix", en: "Zabbix"}
+  - {id: S23, es: "Microsoft Project", en: "Microsoft Project"}

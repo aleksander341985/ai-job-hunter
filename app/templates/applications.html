@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar"><div><h1>Procesos de selección en curso</h1><div class="sub">Detectados a partir de correos de confirmación, pruebas, cuestionarios y entrevistas · etiqueta «{{ profile.labels.process }}»</div></div></div>
+<div class="card" style="padding:6px 8px">
+<table class="t">
+  <thead><tr><th>Fecha</th><th>Puesto</th><th>Empresa</th><th>Etapa</th><th>Portal</th><th></th></tr></thead>
+  <tbody>
+  {% for a in apps %}
+  <tr><td class="nowrap muted">{{ a.received_at.strftime('%d/%m/%Y') if a.received_at }}</td><td><b>{{ a.position or '—' }}</b></td><td>{{ a.company or '—' }}</td>
+      <td>{{ a.stage }}</td><td class="muted">{{ a.portal_key }}</td><td><a class="chip" href="{{ a.gmail_url }}" target="_blank" rel="noopener">Abrir en Gmail ↗</a></td></tr>
+  {% else %}<tr><td colspan="6" class="muted">Sin procesos detectados todavía.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

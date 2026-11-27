@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Job Hunter</title>
+<link rel="stylesheet" href="/static/app.css?v={{ ASSET_V }}">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand"><div class="logo">◎</div>AI Job Hunter</div>
+    <nav class="nav">
+      <a href="/" class="{{ 'active' if page=='dashboard' }}"><span class="ico">▦</span>Dashboard</a>
+      <a href="/ofertas?min_score={{ profile.thresholds.pendiente_revision }}" class="{{ 'active' if page=='todas' }}"><span class="ico">★</span>Mejores ofertas</a>
+      <a href="/ofertas?vista=pendientes" class="{{ 'active' if page=='pendientes' }}"><span class="ico">⏳</span>Pendientes de postular</a>
+      <a href="/ofertas?vista=postuladas" class="{{ 'active' if page=='postuladas' }}"><span class="ico">✓</span>Postuladas</a>
+      <a href="/postulaciones" class="{{ 'active' if page=='postulaciones' }}"><span class="ico">⇄</span>Procesos en curso</a>
+      <a href="/ofertas?vista=descartadas" class="{{ 'active' if page=='descartadas' }}"><span class="ico">⌫</span>Descartadas</a>
+      <div class="sep"></div>
+      <a href="/correos" class="{{ 'active' if page=='correos' }}"><span class="ico">✉</span>Correos procesados</a>
+      <a href="/resumen" target="_blank"><span class="ico">✈</span>Vista del resumen diario</a>
+      <a href="/configuracion" class="{{ 'active' if page=='configuracion' }}"><span class="ico">⚙</span>Configuración</a>
+    </nav>
+    <div class="side-foot">
+      <div style="margin-bottom:6px"><span class="dot" style="background:{{ 'var(--good)' if gmail_connected else 'var(--bad)' }}"></span>{{ ('Gmail: ' ~ (gmail_account or 'conectado')) if gmail_connected else 'Gmail no conectado' }}</div>
+      <div><span class="dot" style="background:{{ 'var(--good)' if ai_enabled else 'var(--warn)' }}"></span>{{ ('IA: ' ~ ai_models) if ai_enabled else 'Modo reglas (sin IA)' }}</div>
+      <div style="margin-top:6px"><span class="dot" style="background:{{ 'var(--good)' if watch_expiration else 'var(--neutral)' }}"></span>Tiempo real: {{ ('hasta ' ~ watch_expiration[:10]) if watch_expiration else 'no activo' }}</div>
+      {% if dry_run %}<div style="margin-top:6px"><span class="dot" style="background:var(--warn)"></span>Simulación (no etiqueta Gmail)</div>{% endif %}
+    </div>
+  </aside>
+  <main>{% block content %}{% endblock %}</main>
+</div>
+</body>
+</html>

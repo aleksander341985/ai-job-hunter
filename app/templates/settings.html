@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+{% set P = profile.preferences %}
+<div class="topbar"><div><h1>Configuración</h1><div class="sub">Al guardar se recalculan los puntajes de todas las ofertas.</div></div></div>
+{% if saved %}<div class="notice">✓ Configuración guardada y puntajes recalculados.</div>{% endif %}
+<form method="post">
+<div class="grid two">
+  <div class="card">
+    <h2>Pesos del algoritmo (0–100)</h2>
+    <div class="weights">
+      {% for k in criteria %}<label for="w_{{ k }}">{{ CRITERIA_LABELS[k] }}</label><input id="w_{{ k }}" name="w_{{ k }}" type="number" min="0" max="100" step="1" value="{{ profile.weights[k]|int }}">{% endfor %}
+    </div>
+    <div class="sub" style="margin-top:10px">Si no suman 100 se normalizan automáticamente.</div>
+    <h2 style="margin-top:20px">Datos que la oferta no publica</h2>
+    <label><input type="radio" name="missing_policy" value="redistribute" {{ 'checked' if P.missing_data_policy=='redistribute' }}> Redistribuir su peso entre los demás criterios (recomendado)</label><br>
+    <label><input type="radio" name="missing_policy" value="neutral" {{ 'checked' if P.missing_data_policy=='neutral' }}> Asumir un puntaje neutro ({{ P.missing_neutral_score }})</label>
+  </div>
+  <div class="card">
+    <h2>Umbrales</h2>
+    <div class="weights">
+      <label for="th_review">«Pendiente revisión» si una oferta llega a</label><input id="th_review" name="th_review" type="number" min="0" max="100" value="{{ profile.thresholds.pendiente_revision }}">
+      <label for="th_alert">Alerta inmediata si una oferta nueva llega a</label><input id="th_alert" name="th_alert" type="number" min="0" max="100" value="{{ profile.thresholds.alerta_tiempo_real }}">
+    </div>
+    <h2 style="margin-top:20px">Remuneración (S/ mensual)</h2>
+    <div class="weights">
+      <label for="salary_min">Mínimo aceptable</label><input id="salary_min" name="salary_min" type="number" value="{{ P.salary_min|int }}">
+      <label for="salary_target">Objetivo</label><input id="salary_target" name="salary_target" type="number" value="{{ P.salary_target|int }}">
+    </div>
+    <h2 style="margin-top:20px">Modalidad</h2>
+    {% for m,lbl in [('presencial','Presencial'),('hibrido','Híbrida'),('remoto','Remota')] %}
+    <label style="margin-right:14px"><input type="checkbox" name="modalities" value="{{ m }}" {{ 'checked' if m in P.accepted_modalities }}> {{ lbl }}</label>{% endfor %}
+    <div style="margin-top:8px"><label><input type="checkbox" name="remote_abroad" {{ 'checked' if P.accept_remote_abroad }}> Acepto trabajo remoto para empresas del extranjero</label></div>
+    <h2 style="margin-top:20px">Resumen diario</h2>
+    <label><input type="checkbox" name="digest_enabled" {{ 'checked' if profile.digest.enabled }}> Enviarme el resumen diario a las {{ profile.digest.hour }}:00</label>
+  </div>
+</div>
+<div class="card" style="margin-top:16px">
+  <h2>Puestos que más te importan (uno por línea)</h2>
+  <textarea name="targets">{{ profile.target_titles|join('\n') }}</textarea>
+</div>
+<div class="card" style="margin-top:16px">
+  <h2>Datos para tu CV adaptado</h2>
+  <div class="weights" style="grid-template-columns:200px 1fr">
+    <label for="cv_phone">Celular / WhatsApp</label><input id="cv_phone" name="cv_phone" value="{{ cv_phone }}">
+  </div>
+  <h2 style="margin-top:18px">Banco de logros <span class="sub" style="font-weight:400">(uno por línea)</span></h2>
+  <p class="sub" style="margin-top:0">Información que no está en tu CV y que la IA puede usar si es relevante para el puesto:
+    nivel de inglés, proyectos, logros con cifras, certificaciones en curso, herramientas. Escribe solo hechos reales:
+    la IA no agrega nada que no esté aquí o en tu CV.</p>
+  <textarea name="cv_bank" placeholder="Inglés intermedio (B1)&#10;Certificación PMP en curso (examen previsto para marzo 2027)&#10;Implementé … logrando …">{{ cv_bank }}</textarea>
+</div>
+<div style="margin-top:16px"><button>Guardar y recalcular</button></div>
+</form>
+{% endblock %}

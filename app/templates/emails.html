@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+{% set L = profile.labels %}
+<div class="topbar"><div><h1>Correos procesados</h1><div class="sub">{{ rows|length }} correos{% if label %} con la etiqueta «{{ label }}»{% endif %}</div></div></div>
+<div class="chips">
+  <a class="chip {{ 'on' if not label }}" href="/correos">Todos</a>
+  {% for k in ['review','process','history','delete'] %}<a class="chip {{ 'on' if label==L[k] }}" href="/correos?label={{ L[k]|urlencode }}">{{ L[k] }}</a>{% endfor %}
+</div>
+<form class="filters" method="get"><input type="hidden" name="label" value="{{ label }}"><input name="q" value="{{ q }}" placeholder="Buscar por asunto o remitente"><button>Buscar</button></form>
+<div class="card" style="padding:6px 8px">
+<table class="t">
+  <thead><tr><th>Fecha</th><th>Portal</th><th>Asunto</th><th>Tipo</th><th class="right">Ofertas</th><th class="right">Mejor</th><th>Etiqueta</th></tr></thead>
+  <tbody>
+  {% for e in rows %}
+  {% set cls = {L.review:'lp-review', L.process:'lp-process', L.history:'lp-history'}.get(e.label_applied, 'lp-delete') %}
+  <tr><td class="nowrap muted">{{ e.received_at.strftime('%d/%m %H:%M') if e.received_at }}</td><td>{{ e.portal_name or '—' }}</td>
+    <td><a href="{{ e.gmail_url }}" target="_blank" rel="noopener">{{ e.subject }}</a>{% if e.error %}<div class="muted">Error: {{ e.error }}</div>{% endif %}</td>
+    <td class="muted">{{ {'alerta_ofertas':'Ofertas','proceso_seleccion':'Proceso','publicidad':'Publicidad','otro':'Otro','error':'Error'}.get(e.email_type, e.email_type) }}{% if e.analyzed_with=='ia' %} · IA{% endif %}</td>
+    <td class="right">{{ e.offers_count }}</td><td class="right">{{ (e.best_score ~ '%') if e.best_score is not none else '—' }}</td>
+    <td>{% if e.label_applied %}<span class="label-pill {{ cls }}">{{ e.label_applied }}</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="7" class="muted">Nada por aquí.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

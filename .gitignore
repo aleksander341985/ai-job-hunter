@@ -1,0 +1,12 @@
+.env
+secrets/
+data/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Datos personales: tu perfil, tu CV y documentos privados nunca se suben al repositorio
+config/profile.yaml
+config/cv_base.yaml
+docs/private/

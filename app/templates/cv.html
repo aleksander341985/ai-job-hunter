@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar">
+  <div><h1>CV adaptado</h1>
+    <div class="sub">{{ o.title }}{% if o.company %} · {{ o.company }}{% endif %} · {{ o.score }}% compatible</div></div>
+  <a class="chip" href="/ofertas/{{ o.id }}">← Volver a la oferta</a>
+</div>
+
+{% if error %}<div class="notice" style="border-color:rgba(229,96,79,.5);background:rgba(229,96,79,.12)">⚠ {{ error }}</div>{% endif %}
+{% if new_doc %}
+<div class="card cv-ready">
+  <div>
+    <h2 style="margin:0 0 4px">✓ Tu CV adaptado está listo</h2>
+    <div class="sub">Idioma: {{ 'Español' if new_doc.language == 'es' else 'Inglés' }}{% if not new_doc.ai_used %} · sin IA (CV base){% endif %}</div>
+    {% if new_doc.content.warnings %}
+    <details style="margin-top:8px"><summary class="sub">Ajustes de seguridad aplicados ({{ new_doc.content.warnings|length }})</summary>
+      <ul class="eval">{% for w in new_doc.content.warnings %}<li class="sub">{{ w }}</li>{% endfor %}</ul>
+      <div class="sub">La app reemplazó por tu texto original todo lo que no pudo verificar contra tu CV.</div></details>
+    {% endif %}
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="btn" href="/cv/{{ new_doc.id }}.pdf" target="_blank" rel="noopener">Ver PDF</a>
+    <a class="btn ghost" href="/cv/{{ new_doc.id }}.pdf?descargar=1">Descargar</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="grid split" style="grid-template-columns:1.4fr 1fr;margin-top:16px">
+  <form class="card" method="post" action="/ofertas/{{ o.id }}/cv" id="cv-form">
+    <h2>Generar CV adaptado</h2>
+    <p class="sub" style="margin-top:0">La IA destacará y reordenará tu experiencia para este puesto. <b>Nunca inventa</b>:
+      solo usa lo que está en tu CV y en tu banco de logros (Configuración).</p>
+    <label for="descripcion"><b>Descripción completa del aviso</b> <span class="sub">(opcional, pero mejora mucho el resultado)</span></label>
+    <p class="sub" style="margin:4px 0 8px">Abre el aviso en el portal{% if o.apply_link %} (<a href="{{ o.apply_link }}" target="_blank" rel="noopener">abrir aviso ↗</a>){% endif %},
+      copia el texto de funciones y requisitos, y pégalo aquí.</p>
+    <textarea id="descripcion" name="descripcion" style="min-height:240px" placeholder="Funciones, requisitos, conocimientos deseables…">{{ last_desc }}</textarea>
+    <div style="display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap">
+      <button id="cv-btn" type="submit">📄 Generar CV adaptado (PDF)</button>
+      <span id="cv-wait" class="sub" style="display:none">Generando… puede tardar hasta 1 minuto. No cierres esta página.</span>
+    </div>
+    {% if not ai_enabled %}<p class="sub">La IA no está activa: se generará tu CV base sin adaptar.</p>{% endif %}
+  </form>
+
+  <div class="card">
+    <h2>Versiones generadas</h2>
+    {% for d in docs %}
+    <div class="cv-row">
+      <div><b>{{ d.created_at.strftime('%d/%m/%Y %H:%M') }}</b>
+        <div class="sub">{{ 'Español' if d.language == 'es' else 'Inglés' }}{% if d.job_description %} · con descripción del aviso{% endif %}</div></div>
+      <div style="display:flex;gap:6px">
+        <a class="icon-btn" href="/cv/{{ d.id }}.pdf" target="_blank" rel="noopener" title="Ver PDF" aria-label="Ver PDF">👁</a>
+        <a class="icon-btn" href="/cv/{{ d.id }}.pdf?descargar=1" title="Descargar" aria-label="Descargar">⬇</a>
+        <form method="post" action="/cv/{{ d.id }}/borrar" style="margin:0" onsubmit="return confirm('¿Borrar esta versión?')">
+          <button class="icon-btn" title="Borrar" aria-label="Borrar">✕</button></form>
+      </div>
+    </div>
+    {% else %}
+    <p class="sub">Todavía no generaste un CV para esta oferta.</p>
+    {% endfor %}
+  </div>
+</div>
+<script>
+document.getElementById('cv-form').addEventListener('submit', function () {
+  var b = document.getElementById('cv-btn'); b.disabled = true; b.textContent = 'Generando…';
+  document.getElementById('cv-wait').style.display = 'inline';
+});
+</script>
+{% endblock %}

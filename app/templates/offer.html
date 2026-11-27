@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_macros.html" import cat_badge, status_badge %}
+{% block content %}
+<div class="topbar"><div class="sub">Oferta laboral detectada · {{ o.portal_key }} · primera vez {{ o.first_seen_at.strftime('%d/%m/%Y') }} · vista {{ o.seen_count }}×</div>
+  <a class="chip" href="javascript:history.back()">← Volver</a></div>
+
+<div class="grid split" style="grid-template-columns:1.6fr 1fr">
+  <div class="card">
+    <div class="hero-pct">{{ o.score }}% <span style="font-size:18px;font-weight:500;color:var(--text-2)">compatible</span></div>
+    <div style="margin:8px 0 2px">{{ cat_badge(o) }}</div>
+    <h1 style="margin-top:14px">{{ o.title }}</h1>
+    <div class="sub" style="font-size:15px;margin:4px 0 16px">{{ o.company or 'Empresa no indicada' }}{% if o.sector %} · {{ o.sector }}{% endif %}{% if o.location %} · {{ o.location }}{% endif %}</div>
+    {% if o.summary %}<p class="muted">{{ o.summary }}</p>{% endif %}
+    <div class="kv">
+      <div>Experiencia</div><div>{{ (o.experience_years|int ~ ' años') if o.experience_years else 'No especificada' }}</div>
+      <div>Conocimientos</div><div>{{ o.knowledge|join(', ') if o.knowledge else 'No especificados' }}</div>
+      <div>Gestión</div><div>{{ o.management|join(', ') if o.management else 'No especificada' }}</div>
+      <div>Nivel jerárquico</div><div>{{ LEVEL_LABELS.get(o.level or 'no_especificado') }}</div>
+      <div>Modalidad</div><div>{{ {'presencial':'Presencial','hibrido':'Híbrida','remoto':'Remota'}.get(o.modality, 'No especificada') }}</div>
+      <div>Remuneración</div><div>{{ o.salary_text or 'No especificada' }}</div>
+      {% if o.responsibilities %}<div>Responsabilidades</div><div>{{ o.responsibilities|join(' · ') }}</div>{% endif %}
+    </div>
+    <h2 style="margin-top:20px">Evaluación de {{ 'IA' if o.analyzed_with=='ia' else 'reglas' }}</h2>
+    <ul class="eval">{% for e in o.evaluation or [] %}<li>{{ e }}</li>{% endfor %}</ul>
+    <div class="reco {{ o.recommendation }}">Recomendación: {{ o.recommendation }}</div>
+    <div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap">
+      <a class="btn" href="/ofertas/{{ o.id }}/cv">📄 Generar CV adaptado</a>
+      {% if o.apply_link %}<a class="btn ghost" href="{{ o.apply_link }}" target="_blank" rel="noopener">Ir a postular ↗</a>{% endif %}
+      <form method="post" action="/ofertas/{{ o.id }}/estado" style="display:flex;gap:8px">
+        <input type="hidden" name="back" value="/ofertas/{{ o.id }}">
+        <button class="ghost" name="status" value="postulada">✓ Ya postulé</button>
+        <button class="ghost" name="status" value="guardada">☆ Guardar</button>
+        {% if o.status!='descartada' %}<button class="ghost" name="status" value="descartada">✕ Descartar</button>
+        {% else %}<button class="ghost" name="status" value="nueva">↺ Restaurar</button>{% endif %}
+      </form>
+    </div>
+    <div class="sub" style="margin-top:10px">Estado actual: {{ status_badge(o) }}</div>
+  </div>
+
+  <div class="grid" style="align-content:start">
+    <div class="card">
+      <h2>Desglose del puntaje</h2>
+      <div class="bars">
+        {% for k in criteria %}
+        {% set v = o.breakdown.get(k) if o.breakdown else None %}
+        <div class="bar-row" title="{{ CRITERIA_LABELS[k] }} · peso efectivo {{ o.effective_weights.get(k, 0) }}%">
+          <div class="name">{{ CRITERIA_LABELS[k] }}<div class="muted" style="font-size:11px">peso {{ o.effective_weights.get(k, 0) }}%</div></div>
+          <div class="bar-track">{% if v is not none %}<div class="bar-fill" style="width:{{ v * 0.8 }}%"></div><span class="bar-val">{{ v }}</span>{% else %}<span class="bar-val muted" style="margin:0">sin dato</span>{% endif %}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% for n in o.score_notes or [] %}<div class="sub" style="margin-top:8px">• {{ n }}</div>{% endfor %}
+    </div>
+    <div class="card"><h2>Correos donde apareció</h2>
+      {% for e in emails %}<div style="margin-bottom:8px"><a href="{{ e.gmail_url }}" target="_blank" rel="noopener">{{ e.subject }}</a><div class="muted" style="font-size:12px">{{ e.portal_name }} · {{ e.received_at.strftime('%d/%m %H:%M') if e.received_at }}</div></div>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

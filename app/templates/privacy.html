@@ -1,0 +1,44 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Política de privacidad · AI Job Hunter</title><link rel="stylesheet" href="/static/app.css?v={{ ASSET_V }}">
+<style>.doc{max-width:760px;margin:40px auto;padding:0 16px}.doc h2{margin-top:26px}.doc p,.doc li{color:var(--text-2)}</style></head>
+<body><div class="doc">
+<div class="brand" style="padding:0 0 10px"><div class="logo">◎</div>AI Job Hunter</div>
+<h1>Política de privacidad</h1>
+<p class="sub">Última actualización: {{ updated }}</p>
+
+<p>AI Job Hunter es una herramienta <b>personal y privada</b>: la usa únicamente su propietario para organizar
+las ofertas de empleo que recibe en su propia cuenta de Gmail. No está disponible para el público.</p>
+
+<h2>Qué datos usa</h2>
+<ul>
+  <li><b>Correos de portales de empleo</b> (Indeed, LinkedIn, Computrabajo, Glassdoor, AIRA, HiringRoom, etc.): remitente, asunto, fecha y contenido, para extraer las ofertas laborales.</li>
+  <li>Los demás correos (personales, laborales, etc.) <b>no se leen ni se almacenan</b>; solo se revisa el remitente para descartarlos.</li>
+</ul>
+
+<h2>Para qué los usa</h2>
+<ul>
+  <li>Detectar ofertas, compararlas con el perfil profesional del propietario y calcular un puntaje de compatibilidad.</li>
+  <li>Aplicar etiquetas en Gmail («Pendiente revisión», «Para eliminar», «En proceso», «Histórico»). La app <b>no borra correos</b>.</li>
+  <li>Enviar al propio usuario un resumen diario y alertas por correo.</li>
+</ul>
+
+<h2>Dónde se guardan y con quién se comparten</h2>
+<ul>
+  <li>Los datos de las ofertas (título, empresa, sueldo, puntaje) se guardan en una base de datos privada del propietario (Neon PostgreSQL) y la app se ejecuta en Google Cloud Run.</li>
+  <li>El texto de los correos de portales de empleo se envía a la API de Claude (Anthropic) únicamente para analizar las ofertas. No se usa para publicidad.</li>
+  <li>Los datos <b>no se venden ni se comparten</b> con terceros para ningún otro fin.</li>
+</ul>
+
+<h2>Uso limitado de datos de Google</h2>
+<p>El uso y la transferencia de información recibida de las API de Google por parte de AI Job Hunter cumplen la
+<a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Política de datos de usuario de los servicios de las API de Google</a>,
+incluidos los requisitos de Uso limitado.</p>
+
+<h2>Cómo revocar el acceso y borrar los datos</h2>
+<p>Puedes retirar el permiso en cualquier momento desde
+<a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">myaccount.google.com/permissions</a>.
+Al eliminar la base de datos del propietario se borran todos los datos almacenados.</p>
+
+{% if contact %}<h2>Contacto</h2><p>{{ contact }}</p>{% endif %}
+<p style="margin-top:30px"><a href="{{ public_url }}/">← Volver a AI Job Hunter</a></p>
+</div></body></html>

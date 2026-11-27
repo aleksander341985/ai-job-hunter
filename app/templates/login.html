@@ -1,0 +1,12 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Job Hunter</title><link rel="stylesheet" href="/static/app.css?v={{ ASSET_V }}"></head>
+<body><div class="login card">
+  <div class="brand" style="padding:0 0 16px"><div class="logo">◎</div>AI Job Hunter</div>
+  {% if error %}<div class="notice">Contraseña incorrecta.</div>{% endif %}
+  <form method="post" action="/login" style="display:flex;flex-direction:column;gap:10px">
+    <label for="pw">Contraseña del dashboard</label>
+    <input id="pw" type="password" name="password" autofocus required>
+    <button>Entrar</button>
+  </form>
+  <p class="sub" style="margin-top:16px">Herramienta personal de búsqueda de empleo · <a href="/privacidad">Política de privacidad</a></p>
+</div></body></html>

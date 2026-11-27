@@ -1,0 +1,122 @@
+# ─────────────────────────────────────────────────────────────
+#  AI Job Hunter · Perfil de EJEMPLO (candidata ficticia)
+#  Copia este archivo como config/profile.yaml y pon tus datos reales.
+#  (config/profile.yaml está en .gitignore: nunca se sube al repositorio)
+#  Todo lo de este archivo se puede editar también desde
+#  el Dashboard → Configuración (se guarda en la base de datos).
+# ─────────────────────────────────────────────────────────────
+
+candidate:
+  name: "María Fernanda Ríos Delgado"
+  current_title: "Gerente de Sistemas"
+  years_experience: 16
+  years_in_management: 6
+  location: "Lima, Perú"
+  summary: >
+    Gerente de Sistemas con 16 años de experiencia en retail y servicios; 6 años liderando un equipo de 9 personas.
+    Portafolio de proyectos de TI, PMO, gestión de proveedores y presupuesto TI (Capex/Opex). Infraestructura,
+    redes, seguridad, consolidación de servidores (Hyper-V), Disaster Recovery, SQL Server, ITSM (ITIL, Jira
+    Service Management: -30% tiempo medio de atención, 92% SLA) y tableros en Power BI.
+  skills:
+    - Gestión de servicios de TI
+    - Portafolio de proyectos TI
+    - PMO y control de cambios
+    - Gestión de la demanda
+    - Transformación digital
+    - Facturación electrónica
+    - Liderazgo de equipos
+    - Negociación con proveedores
+    - Presupuesto de TI (Capex y Opex)
+    - KPIs y SLAs
+    - Power BI
+    - ITIL
+    - ITSM
+    - Jira Service Management
+    - Infraestructura
+    - Redes
+    - SD-WAN
+    - Wi-Fi corporativo
+    - VPN y VLAN
+    - Firewalls
+    - Hyper-V
+    - Virtualización
+    - Disaster Recovery
+    - Continuidad operativa
+    - Backups en la nube
+    - SQL Server
+    - Windows Server
+    - Active Directory
+    - Microsoft 365
+    - Zabbix
+    - Mesa de ayuda
+    - Soporte técnico
+
+# Puestos que más te importan (se usan como filtros rápidos del dashboard
+# y como "coincidencia perfecta" en el filtro de títulos).
+target_titles:
+  - Jefe de TI
+  - Jefe de Sistemas
+  - Jefe de Infraestructura
+  - Jefe de Infraestructura TI
+  - Jefe de Soporte Técnico
+  - Jefe de Servicios TI
+  - Jefe de Operaciones TI
+  - Jefe de Proyectos TI
+  - Gerente de TI
+  - Gerente de Tecnología
+  - Gerente de Sistemas
+  - Subgerente de TI
+  - Coordinador de TI
+  - Coordinador de Soporte Técnico
+  - Coordinador de Infraestructura
+  - IT Manager
+  - IT Operations Manager
+  - IT Infrastructure Manager
+  - Head of IT
+  - Business Partner TI
+  - Business Technology Lead
+
+preferences:
+  currency: PEN
+  salary_min: 6000          # S/ mensual. Por debajo de esto el puntaje de sueldo baja fuerte.
+  salary_target: 13000      # S/ mensual. Igual o mayor = 100 puntos.
+  usd_to_pen: 3.75
+  preferred_locations: ["Lima", "Callao", "San Isidro", "Miraflores", "Surco", "Santiago de Surco", "La Molina", "San Borja", "Surquillo", "Magdalena", "Jesús María", "Lince", "Barranco"]
+  accepted_modalities: ["presencial", "hibrido", "remoto"]
+  accept_remote_abroad: true
+  # Cómo tratar un dato que la oferta no publica (por ejemplo el sueldo):
+  #   redistribute → el peso de ese criterio se reparte entre los demás (recomendado)
+  #   neutral      → se asume un puntaje neutro (missing_neutral_score)
+  missing_data_policy: redistribute
+  missing_neutral_score: 60
+
+# Pesos del algoritmo de puntuación (deben sumar 100; si no, se normalizan).
+weights:
+  experiencia: 30
+  tecnica: 25
+  nivel: 15
+  remuneracion: 15
+  modalidad_ubicacion: 10
+  crecimiento: 5
+
+thresholds:
+  pendiente_revision: 70    # Un correo con al menos una oferta >= este puntaje → "Pendiente revisión"
+  alerta_tiempo_real: 85    # Ofertas nuevas >= este puntaje → aviso inmediato por correo
+  categorias:
+    excelente: 90
+    muy_buena: 80
+    interesante: 70
+    revisar: 50
+
+labels:
+  review: "Pendiente revisión"
+  delete: "Para eliminar"
+  process: "En proceso"         # Confirmaciones de postulación, pruebas, entrevistas (nunca se marcan para eliminar)
+  history: "Histórico"          # Procesos finalizados: "Gracias por participar", "continuaremos con otros candidatos"…
+  archive_delete_label: false   # true = además de etiquetar, saca de la bandeja los "Para eliminar"
+
+digest:
+  enabled: true
+  hour: 8                       # Hora local (America/Lima) del resumen diario
+  timezone: "America/Lima"
+  top_n: 3

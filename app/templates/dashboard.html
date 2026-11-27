@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "_macros.html" import bars, job_card, cat_badge %}
+{% block content %}
+<div class="topbar">
+  <div><h1>AI Job Matching</h1><div class="sub">Tu reclutador personal 24/7 · perfil: {{ profile.candidate.current_title }}</div></div>
+  <form action="/ofertas" method="get" class="filters" style="margin:0">
+    <input name="q" placeholder="Buscar puesto, empresa…" aria-label="Buscar">
+    <button>Buscar</button>
+  </form>
+</div>
+
+{% if request.query_params.get('gmail') == 'conectado' %}
+<div class="notice">✓ Gmail conectado{% if gmail_account %} ({{ gmail_account }}){% endif %}. Estoy analizando los últimos 60 días en segundo plano: recarga en unos minutos.</div>
+{% endif %}
+{% if not gmail_connected %}
+<div class="card" style="margin-bottom:16px;border-color:var(--accent);display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+  <div><h2 style="margin:0 0 4px">Conecta tu Gmail para empezar</h2>
+  <div class="sub">AI Job Hunter necesita permiso para leer y etiquetar los correos de los portales de empleo. No puede borrar correos.</div></div>
+  {% if oauth_ready %}<a class="btn" href="/oauth/start">Conectar Gmail</a>{% else %}<span class="sub">Falta configurar GOOGLE_OAUTH_CLIENT_JSON.</span>{% endif %}
+</div>
+{% endif %}
+<div class="grid kpis">
+  <div class="card kpi"><div class="v">{{ stats.emails_total }}</div><div class="l">Correos procesados</div><div class="h">{{ stats.emails_today }} hoy</div></div>
+  <div class="card kpi"><div class="v">{{ stats.offers_total }}</div><div class="l">Ofertas laborales encontradas</div><div class="h">{{ stats.tech_offers }} de Tecnología</div></div>
+  <div class="card kpi"><div class="v">{{ stats.new_today }}</div><div class="l">Ofertas nuevas del día</div><div class="h">desde las 00:00 (Lima)</div></div>
+  <a class="card kpi" style="text-decoration:none" href="/ofertas?vista=pendientes"><div class="v" style="color:var(--accent)">{{ stats.pending }}</div><div class="l">Pendientes de postulación</div><div class="h">puntaje ≥ {{ profile.thresholds.pendiente_revision }}</div></a>
+</div>
+
+<div class="grid split" style="grid-template-columns:2fr 1fr;margin-top:16px">
+  <div class="card">
+    <h2>Job Match Scores</h2>
+    <div class="scores">
+      {% for o in top[:3] %}
+      <a class="score-tile {{ 'first' if loop.first }}" href="/ofertas/{{ o.id }}" title="{{ o.title }}">
+        <div class="pct">{{ o.score }}%</div><div class="t">{{ o.title }}</div><div class="t muted">{{ o.company or '—' }}</div>
+      </a>
+      {% else %}<div class="muted">Aún no hay ofertas analizadas. Ejecuta el análisis histórico.</div>{% endfor %}
+    </div>
+  </div>
+  <div class="card">
+    <h2>Etiquetas aplicadas en Gmail</h2>
+    {% set L = profile.labels %}
+    <div class="bars">
+      {% for key, cls in [('review','lp-review'),('process','lp-process'),('history','lp-history'),('delete','lp-delete')] %}
+      <a class="bar-row" style="text-decoration:none" href="/correos?label={{ L[key] | urlencode }}">
+        <div class="name"><span class="label-pill {{ cls }}">{{ L[key] }}</span></div>
+        <div class="bar-track"><span class="bar-val" style="margin:0;font-size:20px;font-weight:700">{{ stats.labels.get(L[key], 0) }}</span></div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="row" style="display:flex;justify-content:space-between;align-items:center"><h2>Mejores 10 oportunidades</h2><a class="chip" href="/ofertas?vista=pendientes">Ver todas →</a></div>
+  <div class="jobcards">{% for o in top %}{{ job_card(o) }}{% endfor %}</div>
+</div>
+
+<div class="grid three" style="margin-top:16px">
+  <div class="card"><h2>Ofertas por empresa</h2>{{ bars(stats.by_company) }}<div class="sub" style="margin-top:10px">Top 10 · solo puestos de Tecnología</div></div>
+  <div class="card"><h2>Ofertas por rango salarial</h2>{{ bars(stats.by_salary) }}<div class="sub" style="margin-top:10px">Sueldo mensual equivalente en soles</div></div>
+  <div class="card"><h2>Ofertas por nivel jerárquico</h2>{{ bars(stats.by_level) }}</div>
+</div>
+
+<div class="grid two" style="margin-top:16px">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2>Procesos de selección en curso</h2><a class="chip" href="/postulaciones">Ver todos →</a></div>
+    <table class="t"><tbody>
+      {% for a in apps %}<tr><td><b>{{ a.position or '—' }}</b><div class="muted">{{ a.company or '' }}</div></td><td>{{ a.stage }}</td><td class="muted nowrap">{{ a.received_at.strftime('%d/%m') if a.received_at }}</td></tr>
+      {% else %}<tr><td class="muted">Sin procesos detectados.</td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+  <div class="card"><h2>Portales detectados</h2>
+    <table class="t"><thead><tr><th>Portal</th><th class="right">Correos</th><th class="right">Ofertas</th></tr></thead><tbody>
+    {% for name, ec, oc, auto in stats.by_portal %}<tr><td>{{ name }}{% if auto %} <span class="badge">nuevo · autodetectado</span>{% endif %}</td><td class="right">{{ ec }}</td><td class="right">{{ oc }}</td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+</div>
+{% endblock %}

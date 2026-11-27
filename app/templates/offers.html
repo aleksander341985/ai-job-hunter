@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import cat_badge, status_badge %}
+{% block content %}
+<div class="topbar"><div><h1>{{ title }}</h1><div class="sub">{{ rows|length }} resultados</div></div></div>
+
+<div class="chips">
+  <a class="chip {{ 'on' if not f.preset }}" href="?vista={{ vista }}&min_score={{ f.min_score }}">Todos los puestos</a>
+  {% for t in profile.target_titles %}
+  <a class="chip {{ 'on' if f.preset==t }}" href="?vista={{ vista }}&preset={{ t|urlencode }}&min_score={{ f.min_score }}">{{ t }}</a>
+  {% endfor %}
+</div>
+
+<form class="filters" method="get">
+  <input type="hidden" name="vista" value="{{ vista }}"><input type="hidden" name="preset" value="{{ f.preset }}">
+  <input name="q" value="{{ f.q }}" placeholder="Palabra clave (puesto, empresa, ciudad)">
+  <select name="min_score" aria-label="Puntaje mínimo">
+    {% for v in [0,50,70,80,90] %}<option value="{{ v }}" {{ 'selected' if f.min_score==v }}>{{ 'Cualquier puntaje' if v==0 else '≥ ' ~ v }}</option>{% endfor %}
+  </select>
+  <select name="category" aria-label="Categoría"><option value="">Todas las categorías</option>
+    {% for k,v in CATEGORY_LABELS.items() %}<option value="{{ k }}" {{ 'selected' if f.category==k }}>{{ v }}</option>{% endfor %}</select>
+  <select name="status" aria-label="Estado"><option value="">Cualquier estado</option>
+    {% for k,v in STATUS_LABELS.items() %}<option value="{{ k }}" {{ 'selected' if f.status==k }}>{{ v }}</option>{% endfor %}</select>
+  <select name="portal" aria-label="Portal"><option value="">Todos los portales</option>
+    {% for p in portals %}<option value="{{ p }}" {{ 'selected' if f.portal==p }}>{{ p }}</option>{% endfor %}</select>
+  <select name="tech" aria-label="Área"><option value="1" {{ 'selected' if f.tech }}>Solo Tecnología</option><option value="0" {{ 'selected' if not f.tech }}>Todas las áreas</option></select>
+  <button>Filtrar</button>
+</form>
+
+<div class="card" style="padding:6px 8px">
+<table class="t">
+  <thead><tr><th class="right">Puntaje</th><th>Puesto</th><th>Empresa · Ubicación</th><th>Sueldo</th><th>Nivel</th><th>Estado</th><th class="actions-cell">Acciones</th></tr></thead>
+  <tbody>
+  {% for o in rows %}
+  <tr>
+    <td class="right"><span class="pct" style="font-size:18px">{{ o.score }}%</span><div>{{ cat_badge(o) }}</div></td>
+    <td><a href="/ofertas/{{ o.id }}"><b>{{ o.title }}</b></a><div class="muted" style="font-size:12px">{{ o.portal_key }} · visto {{ o.seen_count }}× · {{ o.first_seen_at.strftime('%d/%m') }}{% if o.analyzed_with=='ia' %} · IA{% endif %}</div></td>
+    <td>{{ o.company or '—' }}<div class="muted">{{ o.location or '' }}{% if o.modality and o.modality!='no_especificada' %} · {{ o.modality }}{% endif %}</div></td>
+    <td class="nowrap">{{ o.salary_text or 'No especificada' }}</td>
+    <td>{{ LEVEL_LABELS.get(o.level or 'no_especificado') }}</td>
+    <td>{{ status_badge(o) }}</td>
+    <td class="actions-cell">
+      <form method="post" action="/ofertas/{{ o.id }}/estado" class="actions">
+        <input type="hidden" name="back" value="{{ request.url.path }}?{{ request.url.query }}">
+        {% if o.apply_link %}<a class="btn small apply-btn" href="{{ o.apply_link }}" target="_blank" rel="noopener">Postular</a>
+        {% else %}<span class="apply-btn placeholder" aria-hidden="true"></span>{% endif %}
+        <a class="icon-btn" href="/ofertas/{{ o.id }}/cv" title="Generar CV adaptado" aria-label="Generar CV adaptado">📄</a>
+        {% if o.status != 'postulada' %}<button class="icon-btn" name="status" value="postulada" title="Marcar como postulada" aria-label="Marcar como postulada">✓</button>
+        {% else %}<span class="icon-btn placeholder" aria-hidden="true"></span>{% endif %}
+        {% if o.status not in ('guardada', 'descartada') %}<button class="icon-btn" name="status" value="guardada" title="Guardar para después" aria-label="Guardar">☆</button>
+        {% else %}<span class="icon-btn placeholder" aria-hidden="true"></span>{% endif %}
+        {% if o.status != 'descartada' %}<button class="icon-btn" name="status" value="descartada" title="Descartar" aria-label="Descartar">✕</button>
+        {% else %}<button class="icon-btn" name="status" value="nueva" title="Restaurar como nueva" aria-label="Restaurar">↺</button>{% endif %}
+      </form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="7" class="muted">No hay ofertas con estos filtros.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}
