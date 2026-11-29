@@ -3,7 +3,55 @@
 {% set P = profile.preferences %}
 <div class="topbar"><div><h1>Configuración</h1><div class="sub">Al guardar se recalculan los puntajes de todas las ofertas.</div></div></div>
 {% if saved %}<div class="notice">✓ Configuración guardada y puntajes recalculados.</div>{% endif %}
-<form method="post">
+{% if flash %}<div class="notice{{ ' error' if flash_error }}" role="status">{{ flash }}</div>{% endif %}
+
+<div class="grid two">
+  <div class="card" id="puestos">
+    <h2>Puestos que buscas</h2>
+    <p class="sub" style="margin-top:0">Una oferta con uno de estos puestos cuenta como alineada a tu búsqueda
+      (aunque no sea de Tecnología) y aparece en el filtro rápido del dashboard.</p>
+    <div class="tag-list">
+      {% for t in profile.target_titles %}
+      <form method="post" action="/configuracion/puestos/borrar" class="tag">
+        <span>{{ t }}</span><input type="hidden" name="title" value="{{ t }}">
+        <button class="tag-x" aria-label="Quitar {{ t }}" title="Quitar">✕</button>
+      </form>
+      {% else %}<span class="sub">Aún no agregaste puestos.</span>{% endfor %}
+    </div>
+    <form method="post" action="/configuracion/puestos" class="add-row">
+      <label class="sr" for="new_title">Nuevo puesto</label>
+      <input id="new_title" name="title" maxlength="120" placeholder="Ej.: Jefe de Logística" required>
+      <button>Agregar puesto</button>
+    </form>
+  </div>
+
+  <div class="card" id="bolsas">
+    <h2>Bolsas de trabajo</h2>
+    <p class="sub" style="margin-top:0">Se analizan los correos que llegan de estas bolsas. Al agregar una nueva,
+      se buscan también sus correos de los últimos 60 días.</p>
+    {% if custom_portals %}
+    <div class="tag-list">
+      {% for p in custom_portals %}
+      <form method="post" action="/configuracion/portales/borrar" class="tag mine">
+        <span>{{ p.name }} <span class="sub">· {{ p.domains[0] }}</span></span><input type="hidden" name="key" value="{{ p.key }}">
+        <button class="tag-x" aria-label="Quitar {{ p.name }}" title="Quitar">✕</button>
+      </form>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <form method="post" action="/configuracion/portales" class="add-row">
+      <label class="sr" for="portal_name">Nombre</label>
+      <input id="portal_name" name="name" maxlength="60" placeholder="Nombre (opcional)">
+      <label class="sr" for="portal_domain">Web o correo remitente</label>
+      <input id="portal_domain" name="domain" maxlength="200" placeholder="Web, ej.: getonbrd.com" required>
+      <button>Agregar bolsa</button>
+    </form>
+    <details style="margin-top:12px"><summary class="sub">Incluidas en la app ({{ builtin_portals|length }})</summary>
+      <p class="sub" style="margin:8px 0 0">{{ builtin_portals|join(' · ') }}</p></details>
+  </div>
+</div>
+
+<form method="post" style="margin-top:16px">
 <div class="grid two">
   <div class="card">
     <h2>Pesos del algoritmo (0–100)</h2>
@@ -33,10 +81,6 @@
     <h2 style="margin-top:20px">Resumen diario</h2>
     <label><input type="checkbox" name="digest_enabled" {{ 'checked' if profile.digest.enabled }}> Enviarme el resumen diario a las {{ profile.digest.hour }}:00</label>
   </div>
-</div>
-<div class="card" style="margin-top:16px">
-  <h2>Puestos que más te importan (uno por línea)</h2>
-  <textarea name="targets">{{ profile.target_titles|join('\n') }}</textarea>
 </div>
 <div class="card" style="margin-top:16px">
   <h2>Datos para tu CV adaptado</h2>

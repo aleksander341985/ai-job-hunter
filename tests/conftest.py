@@ -76,6 +76,28 @@ Ver anuncio de empleo: https://www.linkedin.com/comm/jobs/view/4489585999/?track
 Darse de baja: https://www.linkedin.com/job-alert-email-unsubscribe?x=1
 """
 
+GETONBRD_TEXT = """Hey María!
+
+Creemos que estos empleos hacen buen match contigo 😏
+Más empleos para ti
+- Chief Product & Technology Officer (Cpto) — Niuro
+  https://www.getonbrd.com/empleos/innovacion-agilidad/chief-product-technology-officer-cpto-niuro-remote?utm_content=x&utm_medium=email_interesting_jobs&utm_source=gob
+- Jefe de Infraestructura TI — Andes Cloud
+  https://www.getonbrd.com/empleos/sysadmin-devops-qa/jefe-de-infraestructura-ti-andes-cloud-lima?utm_medium=email_interesting_jobs
+Ver más empleos: https://www.getonbrd.com/misempleos?utm_content=MoreJobs&utm_medium=email_interesting_jobs&utm_source=gob
+
+--
+Dejar de recibir estos correos
+https://www.getonbrd.com/webpros/XYZ/unsubscribe"""
+
+GETONBRD_HTML = """<div class="gb-results-list"><div class="job"><table><tr><td><a href="https://t.awstrack.me/L0/https:%2F%2Fwww.getonbrd.com%2Fempleos%2Finnovacion-agilidad%2Fchief-product-technology-officer-cpto-niuro-remote/1/x"><img alt="Niuro" src="https://x/logo.png"></a></td>
+<td><a href="https://t.awstrack.me/L0/https:%2F%2Fwww.getonbrd.com%2Fempleos%2Finnovacion-agilidad%2Fchief-product-technology-officer-cpto-niuro-remote/2/x"><strong>Chief Product &amp; Technology Officer (Cpto)</strong>
+<span>Expert | Full time</span><br><span><strong>Niuro</strong></span></a></td></tr></table>
+<a href="https://t.awstrack.me/L0/https:%2F%2Fwww.getonbrd.com%2Fempleos%2Finnovacion-agilidad%2Fchief-product-technology-officer-cpto-niuro-remote/3/x">Postular</a></div></div>
+<a href="https://t.awstrack.me/L0/https:%2F%2Fwww.getonbrd.com%2Fmisempleos/1/x">Ver más empleos</a>
+<a href="https://t.awstrack.me/L0/https:%2F%2Fwww.getonbrd.com%2Fperks-for-professionals%2F65/1/x"><div>65% de descuento en los cursos de Open English</div></a>
+<a href="https://t.awstrack.me/L0/https:%2F%2Fwww.getonbrd.com%2Fquizzes%2Fadaptability/1/x">¡Toma este test!</a>"""
+
 COMPUTRABAJO_HTML = """<html><body>
 <a href="https://go.computrabajo.com/go/app/o_detail?url=https%3A%2F%2Fpe.computrabajo.com%2Fofertas-de-trabajo%2Foferta-de-trabajo-de-jefe-de-sistemas%26oi%3D9DC10F7CBDA3CC6361373E686DCF3405">
  <table><tr><td>Vacante con alta revisión de CVs</td></tr><tr><td>Jefe de Sistemas</td></tr><tr><td>Grupo Retail SAC</td></tr>
@@ -119,6 +141,8 @@ class FakeGmail:
 @pytest.fixture()
 def db(tmp_path):
     from app import db as dbmod
+    from app.portals import set_custom_portals
+    set_custom_portals([])  # las bolsas agregadas por el usuario viven en la base de datos de cada prueba
     pg = os.getenv("TEST_DATABASE_URL")  # p. ej. postgresql://… para probar contra PostgreSQL/Neon
     if pg:
         from sqlalchemy import create_engine

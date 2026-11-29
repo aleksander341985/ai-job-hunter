@@ -117,7 +117,7 @@ LEVEL_LABELS = {
 
 _LEVEL_RULES: tuple[tuple[str, str], ...] = (
     (r"\b(practicante|trainee|becari[oa]|pasante|intern|auxiliar|asistente|assistant)\b", "asistente"),
-    (r"\b(sub ?director|director|directora|cio|cto|head of|vp|vicepresidente)\b", "director"),
+    (r"\b(sub ?director|director|directora|cio|cto|cpto|ciso|head of|vp|vicepresidente|chief \w+( & \w+)? officer)\b", "director"),
     (r"\b(project manager|product manager|scrum master|program manager)\b", "jefe"),
     (r"\b(sub ?gerente|gerente|manager|managing)\b", "gerente"),
     (r"\b(jefe|jefa|jefatura|lider|leader|lead|head|business partner)\b", "jefe"),
@@ -210,7 +210,11 @@ def title_relevance(title: str, target_titles: Iterable[str] = ()) -> TitleVerdi
     level = detect_level(title)
     canon = _canon(title)
     non_it_ctx = _any(NON_IT_CONTEXT, t) and not _any(UNAMBIGUOUS_IT, t)
-    for target in ([] if non_it_ctx else target_titles):
+    for target in target_titles:
+        # «Jefe de tienda tecnología» no debe coincidir con «Jefe de TI»; pero si TÚ agregaste un puesto fuera
+        # de TI (p. ej. «Jefe de Logística»), ese contexto es justamente el que buscas.
+        if non_it_ctx and not _any(NON_IT_CONTEXT, normalize(target)):
+            continue
         ct = _canon(target)
         if ct and all(w in canon.split() for w in ct.split()):
             return TitleVerdict(95, level if level != "no_especificado" else "jefe", True,
@@ -250,6 +254,12 @@ def title_relevance(title: str, target_titles: Iterable[str] = ()) -> TitleVerdi
     if mgmt and strong:
         reasons.append(f"Nivel jerárquico compatible ({LEVEL_LABELS[level]})")
     return TitleVerdict(base, level, bool(strong or (weak and mgmt)), reasons)
+
+
+def mentions_target(text: str, target_titles: Iterable[str]) -> bool:
+    """¿El correo menciona literalmente alguno de tus puestos objetivo?"""
+    t = normalize(text)
+    return any(len(n) >= 4 and n in t for n in (normalize(x) for x in target_titles))
 
 
 def has_tech_signal(text: str) -> bool:
@@ -489,6 +499,12 @@ def _job_key(href: str) -> str:
     return href.split("?")[0]
 
 
+def extract_dash_list(text: str) -> list[RawOffer]:
+    """Formato «- Título — Empresa» con el enlace en la línea siguiente (p. ej. Get on Board)."""
+    return [RawOffer(m.group(1).strip(), m.group(2).strip(), link=m.group(3)) for m in re.finditer(
+        r"^\s*[-•*]\s+(.+?)\s+[—–]\s+(.+?)\s*\n\s*(https?://\S+)", text or "", re.MULTILINE)]
+
+
 def extract_from_text(text: str, portal_key: str | None) -> list[RawOffer]:
     lines = [l.strip() for l in (text or "").splitlines()]
     offers: list[RawOffer] = []
@@ -497,6 +513,9 @@ def extract_from_text(text: str, portal_key: str | None) -> list[RawOffer]:
         o = parse_card_parts(m.group(1).split("||"), m.group(2))
         if o:
             offers.append(o)
+    if offers:
+        return offers
+    offers = extract_dash_list(text)
     if offers:
         return offers
     pats = _portal_link_patterns(portal_key)
@@ -583,8 +602,8 @@ def offer_from_subject(subject: str) -> RawOffer | None:
 
 
 def extract_offers(portal_key: str | None, subject: str, text: str, html: str | None) -> list[RawOffer]:
-    offers: list[RawOffer] = []
-    if html:
+    offers: list[RawOffer] = extract_dash_list(text)  # la lista en texto es más fiable que el HTML
+    if html and not offers:
         offers = extract_from_html(html, portal_key)
     if not offers:
         offers = extract_from_text(text, portal_key)

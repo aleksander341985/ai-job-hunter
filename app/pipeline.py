@@ -14,12 +14,19 @@ from . import rules
 from .db import Application, Email, Offer, PortalRow, kv_get, kv_set, profile_overrides, session_scope, utcnow
 from .config import get_settings, load_profile
 from .gmail_client import GmailClient, GmailMessage
-from .portals import PORTAL_COMPANY, detect_known_portal, gmail_query_for_portals, looks_like_job_email, sender_domain
+from .portals import (PORTAL_COMPANY, detect_known_portal, gmail_query_for_portals, looks_like_job_email,
+                      sender_domain, set_custom_portals)
 from .scoring import LEVEL_FIT, LEVEL_GROWTH, compute_score, location_score, salary_score, skills_overlap
 from .text_utils import clean_text, compact_links, fingerprint, html_to_text, normalize, truncate
 
 log = logging.getLogger(__name__)
 NON_TECH_CAP = 45
+TARGET_EXPERIENCE_FLOOR = 85  # un puesto que agregaste tú cuenta como alineado a tu búsqueda
+
+
+def load_custom_portals(s: Session) -> None:
+    """Bolsas de trabajo agregadas desde Configuración (cada instancia las relee de la base de datos)."""
+    set_custom_portals(kv_get(s, "custom_portals", []) or [])
 
 
 @dataclass
@@ -71,9 +78,15 @@ def build_sub_scores(o: dict, profile: dict) -> dict:
 
 def score_offer_row(offer: Offer, profile: dict) -> None:
     sub = offer.sub_scores or {}
-    res = compute_score({k: v for k, v in sub.items() if not k.startswith("_")}, profile)
+    inputs = {k: v for k, v in sub.items() if not k.startswith("_")}
+    target = sub.get("_target_match")
+    if target and inputs.get("experiencia") is not None:
+        inputs["experiencia"] = max(inputs["experiencia"], TARGET_EXPERIENCE_FLOOR)
+    res = compute_score(inputs, profile)
     total, notes = res.total, list(res.notes)
-    if not sub.get("_is_technology") and total > NON_TECH_CAP:
+    if target:
+        notes.insert(0, f"Coincide con tu puesto objetivo «{target}»")
+    elif not sub.get("_is_technology") and total > NON_TECH_CAP:
         total = NON_TECH_CAP
         notes.insert(0, "Puesto fuera del área de Tecnología: puntaje limitado")
     from .scoring import categorize, recommendation_for
@@ -122,6 +135,7 @@ class Pipeline:
         self.time_exhausted = False
 
     def _profile(self, s: Session) -> dict:
+        load_custom_portals(s)
         return load_profile(profile_overrides(s))
 
     def own_email(self) -> str:
@@ -171,6 +185,7 @@ class Pipeline:
         days = days or self.settings.backfill_days
         self._purge_errors()
         with session_scope() as s:
+            load_custom_portals(s)
             extra = [r.domain for r in s.scalars(select(PortalRow).where(PortalRow.auto_discovered)).all() if r.domain]
         ids = self.gmail.list_message_ids(gmail_query_for_portals(extra, days))
         log.info("Backfill: %d correos candidatos en los últimos %d días", len(ids), days)
@@ -179,6 +194,7 @@ class Pipeline:
     def sync_recent(self, days: int = 1) -> list[ProcessResult]:
         self._purge_errors()
         with session_scope() as s:
+            load_custom_portals(s)
             extra = [r.domain for r in s.scalars(select(PortalRow).where(PortalRow.auto_discovered)).all() if r.domain]
         ids = self.gmail.list_message_ids(gmail_query_for_portals(extra, days), 500)
         return self.process_ids(list(reversed(ids)), alerts=True)
@@ -239,8 +255,9 @@ class Pipeline:
         analyzed_with = "reglas"
         process_info: dict | None = None
 
-        use_ai = self.analyzer is not None and email_type != "proceso_seleccion" and rules.has_tech_signal(
-            f"{msg.subject}\n{text}")
+        use_ai = self.analyzer is not None and email_type != "proceso_seleccion" and (
+            rules.has_tech_signal(f"{msg.subject}\n{text}")
+            or rules.mentions_target(f"{msg.subject}\n{text}", profile.get("target_titles", [])))
         ai = None
         if use_ai:
             compact, link_map = compact_links(text)

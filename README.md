@@ -1,7 +1,7 @@
 # AI Job Hunter 🎯
 
 **Tu reclutador personal con IA, 24/7.** Lee las alertas de empleo que llegan a tu Gmail (LinkedIn, Indeed,
-Computrabajo, Glassdoor, Bumeran, AIRA, HiringRoom, EY…), evalúa **cada oferta** frente a tu perfil, ordena tu
+Computrabajo, Glassdoor, Bumeran, AIRA, HiringRoom, EY, Get on Board…), evalúa **cada oferta** frente a tu perfil, ordena tu
 bandeja con etiquetas y, cuando una oferta vale la pena, **genera en un clic un CV adaptado al puesto**, sin inventar nada.
 
 > Autor: **Juvenal Silva** · [LinkedIn](https://www.linkedin.com/in/juvenal-aleksander-silva-huaycochea-b64353347/)
@@ -32,12 +32,13 @@ GMAIL ─► 1. FILTRADO ────────► 2. IA (Claude) ────
 
 | | Funcionalidad |
 |---|---|
-| 📬 | **Lectura automática de Gmail** (OAuth): histórico de 60 días y **tiempo real** con Gmail `watch` + Google Pub/Sub. Reconoce 20+ portales y **descubre nuevos** solo. |
+| 📬 | **Lectura automática de Gmail** (OAuth): histórico de 60 días y **tiempo real** con Gmail `watch` + Google Pub/Sub. Reconoce 20+ portales, **descubre nuevos** solo y puedes **agregar tus propias bolsas de trabajo** desde Configuración (se buscan también sus correos de los últimos 60 días). |
 | 🧠 | **Análisis con IA de cada oferta**, aunque un correo traiga 13: puesto, empresa, sector, ubicación, modalidad, sueldo, experiencia, conocimientos, responsabilidades y enlace para postular. |
 | 📊 | **Puntaje 0–100 con pesos configurables**: experiencia 30 %, técnica 25 %, nivel 15 %, sueldo 15 %, modalidad 10 %, crecimiento 5 %. Si la oferta no publica un dato (típicamente el sueldo), **su peso se redistribuye** en vez de castigarla. |
 | 🏷️ | **Etiquetas en Gmail**: *Pendiente revisión*, *Para eliminar*, *En proceso* (tus postulaciones) e *Histórico* (rechazos). **Nunca borra correos.** |
 | 📄 | **CV adaptado en PDF** (1 columna, apto para ATS, máx. 2 páginas, en el idioma del aviso) generado solo cuando pulsas el botón. |
 | 🔔 | **Resumen diario** a las 8:00 y **alerta inmediata** cuando llega una oferta ≥ 85 %. |
+| 🎯 | **Tus puestos objetivo**, editables desde la web: una oferta con uno de ellos cuenta como alineada a tu búsqueda, aunque no sea de Tecnología. |
 | 🗂️ | **Dashboard**: top 10, ofertas por empresa, sueldo y nivel, pendientes de postular, procesos en curso, descartadas, filtros por puesto objetivo y estados (nueva, guardada, postulada, descartada). |
 
 | Detalle de una oferta | CV adaptado | Resumen diario |

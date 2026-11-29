@@ -117,3 +117,15 @@ ul.eval{margin:8px 0 0;padding-left:18px} ul.eval li{margin:4px 0}
 .cv-ready{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;border-color:rgba(63,185,107,.55)}
 .cv-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
 a.icon-btn{text-decoration:none}
+
+/* Configuración: puestos y bolsas */
+.tag-list{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
+.tag{display:inline-flex;align-items:center;gap:4px;margin:0;padding:3px 4px 3px 11px;border:1px solid var(--border);border-radius:999px;background:var(--surface-2);font-size:13px;max-width:100%}
+.tag>span{overflow-wrap:anywhere}
+.tag.mine{border-color:var(--accent)}
+.tag-x{background:transparent;color:var(--text-2);border:none;border-radius:999px;width:24px;height:24px;padding:0;font-size:12px;line-height:24px;flex:none}
+.tag-x:hover{background:var(--surface);color:var(--bad,#e5484d)}
+.add-row{display:flex;flex-wrap:wrap;gap:8px}
+.add-row input{flex:1 1 180px;min-width:0}
+.notice.error{border-color:var(--bad,#e5484d);color:var(--bad,#e5484d)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

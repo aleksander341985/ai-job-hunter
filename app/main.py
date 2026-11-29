@@ -101,6 +101,23 @@ def _auto_resume() -> None:
         log.exception("Error en la reanudación automática")
 
 
+def _check_portal_changes() -> bool:
+    """Si cambió la lista de bolsas de trabajo (una nueva incluida en la app o agregada por ti en Configuración),
+    se vuelve a buscar en el histórico: así entran los correos de esa bolsa que nunca se descargaron."""
+    from .pipeline import load_custom_portals
+    from .portals import portal_domains_signature
+    with session_scope() as s:
+        load_custom_portals(s)
+        sig = portal_domains_signature()
+        if kv_get(s, "portal_domains_sig") == sig:
+            return False
+        kv_set(s, "portal_domains_sig", sig)
+        kv_set(s, "backfill_done", None)
+    log.info("Lista de bolsas de trabajo actualizada: se buscarán sus correos de los últimos %d días",
+             settings.backfill_days)
+    return True
+
+
 def _requeue_newly_known_portals() -> int:
     """Correos que antes se ignoraron (remitente desconocido) y que ahora pertenecen a un portal
     reconocido (p. ej. EY Job Alerts): se vuelven a procesar."""
@@ -121,6 +138,7 @@ def _pending_work(budget_s: float) -> int:
     `budget_s` segundos. Con el cobro por uso de Cloud Run la CPU solo está disponible mientras se
     atiende una solicitud, así que esto se llama dentro de las notificaciones de Gmail y de la
     sincronización programada; lo que no alcance, continúa en la siguiente."""
+    _check_portal_changes()
     n_new = _requeue_newly_known_portals()
     if n_new:
         log.info("Portales nuevos reconocidos: %d correos ignorados antes se analizarán ahora", n_new)
@@ -519,15 +537,114 @@ def emails_page(request: Request, label: str = "", q: str = ""):
 
 # ───────────────────────── Configuración ─────────────────────────
 
+_SETTINGS_MESSAGES = {
+    "puesto": "✓ Puesto agregado. Las ofertas guardadas se recalcularon y los próximos correos lo tendrán en cuenta.",
+    "puesto_borrado": "✓ Puesto quitado de tu lista.",
+    "puesto_vacio": "Escribe el nombre del puesto (por ejemplo: Gerente de Operaciones TI).",
+    "puesto_existe": "Ese puesto ya está en tu lista.",
+    "portal": "✓ Bolsa agregada. Ya se buscan sus correos de los últimos {dias} días; {n}.",
+    "portal_borrado": "✓ Bolsa quitada: sus correos nuevos ya no se analizarán (lo ya analizado se conserva).",
+    "portal_invalido": "No reconozco ese dominio. Escribe algo como «getonbrd.com» o el correo que envía las alertas.",
+    "portal_existe": "Esa bolsa ya se analiza: {nombre}.",
+}
+
+
 @app.get("/configuracion", response_class=HTMLResponse, dependencies=[Depends(require_login)])
-def settings_page(request: Request, saved: int = 0):
+def settings_page(request: Request, saved: int = 0, msg: str = "", n: str = "", nombre: str = ""):
     from .cv import load_cv_base
+    from .pipeline import load_custom_portals
+    from .portals import KNOWN_PORTALS, custom_portals
     with session_scope() as s:
+        load_custom_portals(s)
         cv_ov = kv_get(s, "cv_overrides", {}) or {}
         cv_base = load_cv_base(cv_ov)
+        text = _SETTINGS_MESSAGES.get(msg, "").format(dias=settings.backfill_days, n=n[:120], nombre=nombre[:80])
         return templates.TemplateResponse(request, "settings.html", {
             **_ctx(s), "criteria": CRITERIA, "saved": saved, "page": "configuracion",
+            "flash": text, "flash_error": msg in ("puesto_vacio", "puesto_existe", "portal_invalido", "portal_existe"),
+            "builtin_portals": sorted({p.name for p in KNOWN_PORTALS}, key=str.lower),
+            "custom_portals": custom_portals(),
             "cv_phone": cv_base["contact"]["phone"], "cv_bank": cv_ov.get("bank", "")})
+
+
+def _save_target_titles(titles: list[str]) -> None:
+    """Guarda tu lista de puestos y recalcula todas las ofertas (corre en un hilo aparte)."""
+    from .pipeline import rescore_all
+    with session_scope() as s:
+        ov = profile_overrides(s)
+        ov["target_titles"] = titles
+        kv_set(s, "profile_overrides", ov)
+    with session_scope() as s:
+        rescore_all(s, load_profile(ov))
+
+
+@app.post("/configuracion/puestos", dependencies=[Depends(require_login)])
+async def add_target_title(request: Request):
+    from starlette.concurrency import run_in_threadpool
+    title = " ".join(str((await request.form()).get("title", "")).split())[:120]
+    if not title:
+        return RedirectResponse("/configuracion?msg=puesto_vacio#puestos", status_code=303)
+    with session_scope() as s:
+        current = load_profile(profile_overrides(s)).get("target_titles", [])
+    if title.lower() in {t.lower() for t in current}:
+        return RedirectResponse("/configuracion?msg=puesto_existe#puestos", status_code=303)
+    await run_in_threadpool(_save_target_titles, [*current, title])
+    log.info("Puesto objetivo agregado: %s", title)
+    return RedirectResponse("/configuracion?msg=puesto#puestos", status_code=303)
+
+
+@app.post("/configuracion/puestos/borrar", dependencies=[Depends(require_login)])
+async def remove_target_title(request: Request):
+    from starlette.concurrency import run_in_threadpool
+    title = str((await request.form()).get("title", "")).strip().lower()
+    with session_scope() as s:
+        current = load_profile(profile_overrides(s)).get("target_titles", [])
+    await run_in_threadpool(_save_target_titles, [t for t in current if t.lower() != title])
+    return RedirectResponse("/configuracion?msg=puesto_borrado#puestos", status_code=303)
+
+
+@app.post("/configuracion/portales", dependencies=[Depends(require_login)])
+async def add_portal(request: Request):
+    import re as _re
+    from urllib.parse import quote
+    from starlette.concurrency import run_in_threadpool
+    from .pipeline import load_custom_portals
+    from .portals import normalize_domain, portal_for_domain
+    form = await request.form()
+    domain = normalize_domain(str(form.get("domain", "")))
+    if not domain:
+        return RedirectResponse("/configuracion?msg=portal_invalido#bolsas", status_code=303)
+    name = " ".join(str(form.get("name", "")).split())[:60] or domain
+    with session_scope() as s:
+        load_custom_portals(s)
+        existing = portal_for_domain(domain)
+        if existing:
+            return RedirectResponse(f"/configuracion?msg=portal_existe&nombre={quote(existing.name)}#bolsas",
+                                    status_code=303)
+        items = list(kv_get(s, "custom_portals", []) or [])
+        items.append({"key": ("u-" + _re.sub(r"[^a-z0-9]+", "-", domain))[:40], "name": name, "domain": domain})
+        kv_set(s, "custom_portals", items)
+    log.info("Bolsa de trabajo agregada: %s (%s)", name, domain)
+
+    def first_pass() -> int:
+        try:
+            return _pending_work(budget_s=25)   # el resto continúa con cada notificación de Gmail
+        except Exception:  # noqa: BLE001 (p. ej. Gmail no conectado todavía)
+            log.exception("No se pudo iniciar la búsqueda de la nueva bolsa")
+            return 0
+    n = await run_in_threadpool(first_pass)
+    detail = f"ya se analizaron {n} correos y el resto continúa automáticamente" if n else \
+        "el análisis continúa automáticamente en los próximos minutos"
+    return RedirectResponse(f"/configuracion?msg=portal&n={quote(detail)}#bolsas", status_code=303)
+
+
+@app.post("/configuracion/portales/borrar", dependencies=[Depends(require_login)])
+async def remove_portal(request: Request):
+    key = str((await request.form()).get("key", ""))
+    with session_scope() as s:
+        items = [i for i in (kv_get(s, "custom_portals", []) or []) if i.get("key") != key]
+        kv_set(s, "custom_portals", items)
+    return RedirectResponse("/configuracion?msg=portal_borrado#bolsas", status_code=303)
 
 
 @app.post("/configuracion", dependencies=[Depends(require_login)])
@@ -547,9 +664,10 @@ async def save_settings(request: Request):
             "accepted_modalities": form.getlist("modalities"),
             "accept_remote_abroad": form.get("remote_abroad") == "on",
         },
-        "target_titles": [t.strip() for t in str(form.get("targets", "")).splitlines() if t.strip()],
         "digest": {"enabled": form.get("digest_enabled") == "on"},
     }
+    if "targets" in form:  # compatibilidad: la lista ahora se edita con «Agregar puesto»
+        overrides["target_titles"] = [t.strip() for t in str(form.get("targets", "")).splitlines() if t.strip()]
     from .pipeline import rescore_all
     if "cv_phone" in form or "cv_bank" in form:
         with session_scope() as s:

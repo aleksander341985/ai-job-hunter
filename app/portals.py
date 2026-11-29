@@ -39,7 +39,45 @@ KNOWN_PORTALS: tuple[Portal, ...] = (
     Portal("adecco", "Adecco", ("adecco.com", "adecco.com.pe")),
     # SAP SuccessFactors Recruiting (jobs2web): lo usan EY y otras empresas para sus alertas.
     Portal("jobs2web", "SuccessFactors (jobs2web)", ("jobs2web.com",)),
+    Portal("getonbrd", "Get on Board", ("getonbrd.com",)),
 )
+
+# Bolsas de trabajo que agregas tú desde Configuración (se guardan en la base de datos).
+_CUSTOM_PORTALS: tuple[Portal, ...] = ()
+
+
+def set_custom_portals(items: list[dict] | None) -> None:
+    """Carga las bolsas agregadas por el usuario: [{"key", "name", "domain"}, …]."""
+    global _CUSTOM_PORTALS
+    _CUSTOM_PORTALS = tuple(Portal(i["key"], i["name"], (i["domain"],)) for i in (items or [])
+                            if i.get("key") and i.get("domain"))
+
+
+def custom_portals() -> tuple[Portal, ...]:
+    return _CUSTOM_PORTALS
+
+
+def all_portals() -> tuple[Portal, ...]:
+    return KNOWN_PORTALS + _CUSTOM_PORTALS
+
+
+def normalize_domain(value: str) -> str | None:
+    """Acepta «getonbrd.com», «no-reply@getonbrd.com» o «https://www.getonbrd.com/empleos» → «getonbrd.com»."""
+    v = (value or "").strip().lower()
+    if "@" in v:
+        v = v.rsplit("@", 1)[1]
+    v = re.sub(r"^[a-z]+://", "", v).split("/")[0].split("?")[0].split(":")[0].strip(".> ")
+    v = re.sub(r"^www\.", "", v)
+    if not re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}", v):
+        return None
+    return v
+
+
+def portal_for_domain(domain: str) -> Portal | None:
+    for p in all_portals():
+        if any(domain == d or domain.endswith("." + d) or d.endswith("." + domain) for d in p.domains):
+            return p
+    return None
 
 # Remitentes concretos dentro de plataformas compartidas (se reconocen por la parte antes de la @).
 SENDER_ALIASES: dict[str, Portal] = {
@@ -66,7 +104,7 @@ def detect_known_portal(sender: str) -> Portal | None:
     if local in SENDER_ALIASES:
         return SENDER_ALIASES[local]
     dom = sender_domain(sender)
-    for p in KNOWN_PORTALS:
+    for p in all_portals():
         for d in p.domains:
             if dom == d or dom.endswith("." + d):
                 return p
@@ -83,10 +121,15 @@ def looks_like_job_email(sender: str, subject: str, text: str) -> bool:
 
 
 def gmail_query_for_portals(extra_domains: list[str] | None = None, days: int | None = None) -> str:
-    domains = sorted({d for p in KNOWN_PORTALS for d in p.domains} | set(extra_domains or []))
+    domains = sorted({d for p in all_portals() for d in p.domains} | set(extra_domains or []))
     senders = " OR ".join(f"from:{d}" for d in domains)
     discovery = 'subject:(empleo OR empleos OR vacante OR postulación OR "job alert" OR hiring OR "oferta laboral")'
     q = f"({senders} OR {discovery})"
     if days:
         q = f"newer_than:{days}d {q}"
     return q
+
+
+def portal_domains_signature() -> str:
+    """Cambia cuando se agrega una bolsa de trabajo: sirve para volver a buscar en el histórico."""
+    return ",".join(sorted({d for p in all_portals() for d in p.domains}))

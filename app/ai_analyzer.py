@@ -87,6 +87,8 @@ INSTRUCCIONES
 4. Puntajes (0-100) desde la óptica del candidato descrito arriba:
    - experience_fit: 90+ si el puesto es de gestión de TI/infraestructura/soporte/proyectos TI acorde a su trayectoria;
      40-60 si es de TI pero operativo o de otra especialidad (desarrollo, datos); <20 si no es de Tecnología.
+     Excepción: si el puesto coincide con uno de sus «Puestos objetivo», considéralo alineado a su búsqueda
+     (experience_fit 80+) aunque no sea de Tecnología, y marca is_technology=true.
    - technical_fit: coincidencia de conocimientos pedidos con sus habilidades. Si el correo no detalla requisitos,
      estima por el título.
    - growth: 80+ si es un paso arriba (gerencia/dirección) o empresa/rol de mayor alcance; ~60 lateral; <40 retroceso.
