@@ -250,3 +250,21 @@ def test_pending_work_advances_in_chunks_inside_requests(monkeypatch, db):
         assert db.kv_get(s, "backfill_done")
     assert main._pending_work(budget_s=60) == 0                     # nada más que hacer
     assert len(gm.labels) == 6
+
+
+def test_pending_view_respects_chosen_minimum_score(monkeypatch, db):
+    """«Pendientes» parte del umbral (70), pero si eliges ≥ 50 o «Cualquier puntaje» se respeta tu elección."""
+    gm = FakeGmail([make_msg("m1", "donotreply@jobalert.indeed.com", "Alerta", INDEED_TEXT)])
+    c = _client(monkeypatch, db, gm)
+    c.post("/tasks/sync", headers={"X-Task-Token": "secreto"})
+    with db.session_scope() as s:
+        from sqlalchemy import select
+        o = s.scalar(select(db.Offer).where(db.Offer.title == "Jefe de Infraestructura TI"))
+        o.score = 60
+        row = f'href="/ofertas/{o.id}"'
+    default = c.get("/ofertas?vista=pendientes").text
+    assert row not in default and '<option value="70" selected' in default
+    for v in ("50", "0"):
+        page = c.get(f"/ofertas?vista=pendientes&min_score={v}&tech=0").text
+        assert row in page and f'<option value="{v}" selected' in page, v
+    assert row not in c.get("/ofertas?vista=pendientes&min_score=0&tech=0&status=guardada").text

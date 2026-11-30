@@ -369,16 +369,19 @@ def _filtered_offers(s, q: str, preset: str, min_score: int, status: str, catego
 
 
 @app.get("/ofertas", response_class=HTMLResponse, dependencies=[Depends(require_login)])
-def offers_page(request: Request, q: str = "", preset: str = "", min_score: int = 0, status: str = "",
+def offers_page(request: Request, q: str = "", preset: str = "", min_score: str = "", status: str = "",
                 category: str = "", portal: str = "", tech: int = 1, vista: str = "todas"):
     with session_scope() as s:
         ctx = _ctx(s)
         th = ctx["profile"]["thresholds"]["pendiente_revision"]
         title = "Todas las ofertas"
+        # Sin elección explícita, «Pendientes» parte de tu umbral de revisión; si eliges otro puntaje, se respeta.
+        min_score = int(min_score) if min_score.strip().isdigit() else (th if vista == "pendientes" else 0)
         if vista == "pendientes":
-            title, min_score = "Pendientes de postulación", max(min_score, th)
+            title = "Pendientes de postulación"
+            wanted = (status,) if status in ("nueva", "guardada") else ("nueva", "guardada")
             rows = [o for o in _filtered_offers(s, q, preset, min_score, "", category, portal, bool(tech))
-                    if o.status in ("nueva", "guardada")]
+                    if o.status in wanted]
         elif vista == "descartadas":
             title = "Historial de descartadas"
             rows = [o for o in _filtered_offers(s, q, preset, 0, "", "", portal, False, 2000)
@@ -391,6 +394,7 @@ def offers_page(request: Request, q: str = "", preset: str = "", min_score: int 
         portals = s.execute(select(Offer.portal_key).distinct()).scalars().all()
         return templates.TemplateResponse(request, "offers.html", {
             **ctx, "rows": rows, "title": title, "vista": vista, "page": vista,
+            "score_options": sorted({0, 50, 70, 80, 90, int(th)}),
             "f": {"q": q, "preset": preset, "min_score": min_score, "status": status, "category": category,
                   "portal": portal, "tech": tech}, "portals": [p for p in portals if p],
         })

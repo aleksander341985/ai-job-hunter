@@ -14,7 +14,7 @@
   <input type="hidden" name="vista" value="{{ vista }}"><input type="hidden" name="preset" value="{{ f.preset }}">
   <input name="q" value="{{ f.q }}" placeholder="Palabra clave (puesto, empresa, ciudad)">
   <select name="min_score" aria-label="Puntaje mínimo">
-    {% for v in [0,50,70,80,90] %}<option value="{{ v }}" {{ 'selected' if f.min_score==v }}>{{ 'Cualquier puntaje' if v==0 else '≥ ' ~ v }}</option>{% endfor %}
+    {% for v in score_options %}<option value="{{ v }}" {{ 'selected' if f.min_score==v }}>{{ 'Cualquier puntaje' if v==0 else '≥ ' ~ v }}</option>{% endfor %}
   </select>
   <select name="category" aria-label="Categoría"><option value="">Todas las categorías</option>
     {% for k,v in CATEGORY_LABELS.items() %}<option value="{{ k }}" {{ 'selected' if f.category==k }}>{{ v }}</option>{% endfor %}</select>
