@@ -25,7 +25,8 @@
     <div class="reco {{ o.recommendation }}">Recomendación: {{ o.recommendation }}</div>
     <div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap">
       <a class="btn" href="/ofertas/{{ o.id }}/cv">📄 Generar CV adaptado</a>
-      {% if o.apply_link %}<a class="btn ghost" href="{{ o.apply_link }}" target="_blank" rel="noopener">Ir a postular ↗</a>{% endif %}
+      {% if o.apply_link %}<a class="btn ghost" href="{{ o.apply_link }}" target="_blank" rel="noopener">Ir a postular ↗</a>
+      {% else %}<a class="btn ghost" href="{{ search_url(o) }}" target="_blank" rel="noopener">Buscar el aviso ↗</a>{% endif %}
       <form method="post" action="/ofertas/{{ o.id }}/estado" style="display:flex;gap:8px">
         <input type="hidden" name="back" value="/ofertas/{{ o.id }}">
         <button class="ghost" name="status" value="postulada">✓ Ya postulé</button>

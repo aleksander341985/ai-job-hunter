@@ -55,6 +55,19 @@ def _asset_version() -> str:
 templates.env.globals.update(ASSET_V=_asset_version())
 
 
+def search_url(o) -> str:
+    """Búsqueda web del aviso, para ofertas cuyo correo no traía enlace (o ya no existe)."""
+    from urllib.parse import quote_plus
+    from .portals import all_portals
+    site = next((p.domains[0] for p in all_portals() if p.key == o.portal_key and p.domains), None)
+    parts = [f'"{o.title}"', o.company if o.company and "confidencial" not in o.company.lower() else "",
+             f"site:{site}" if site else ""]
+    return "https://www.google.com/search?q=" + quote_plus(" ".join(p for p in parts if p))
+
+
+templates.env.globals.update(search_url=search_url)
+
+
 @app.on_event("startup")
 def _startup() -> None:
     # Si la base de datos no responde, la app arranca igual y muestra el error (en vez de apagarse).
@@ -156,14 +169,23 @@ def _pending_work(budget_s: float) -> int:
         release_lease("backfill_lease", INSTANCE_ID)
 
 
+_links_repaired = False
+
+
 def _repair_links(budget_s: float) -> None:
-    """Una vez: recupera el enlace «Postular» de ofertas guardadas sin él (relee el correo original)."""
+    """Una vez: recupera el enlace «Postular» de ofertas guardadas sin él (relee el correo original).
+    Se llama también al abrir el dashboard o las ofertas: con el cobro por uso, Cloud Run no da CPU
+    a los trabajos en segundo plano, así que no basta con hacerlo al arrancar."""
+    global _links_repaired
+    if _links_repaired:
+        return
     from .gmail_client import has_credentials
     from .pipeline import LINKS_REPAIR_KEY
     if not has_credentials():
         return
     with session_scope() as s:
         if kv_get(s, LINKS_REPAIR_KEY):
+            _links_repaired = True
             return
     if not try_lease("links_repair_lease", INSTANCE_ID):
         return
@@ -171,7 +193,7 @@ def _repair_links(budget_s: float) -> None:
         import time as _time
         pipe = _pipeline()
         pipe.deadline = _time.monotonic() + budget_s
-        pipe.repair_missing_links()
+        _links_repaired = pipe.repair_missing_links()
     except Exception:  # noqa: BLE001  (sin Gmail conectado, etc.: se reintenta en la próxima)
         log.exception("No se pudieron recuperar los enlaces de postulación")
     finally:
@@ -357,6 +379,7 @@ def _today_start() -> dt.datetime:
 
 @app.get("/", response_class=HTMLResponse, dependencies=[Depends(require_login)])
 def dashboard(request: Request):
+    _repair_links(15)
     with session_scope() as s:
         ctx = _ctx(s)
         th = ctx["profile"]["thresholds"]["pendiente_revision"]
@@ -394,6 +417,7 @@ def _filtered_offers(s, q: str, preset: str, min_score: int, status: str, catego
 @app.get("/ofertas", response_class=HTMLResponse, dependencies=[Depends(require_login)])
 def offers_page(request: Request, q: str = "", preset: str = "", min_score: str = "", status: str = "",
                 category: str = "", portal: str = "", tech: int = 1, vista: str = "todas"):
+    _repair_links(15)
     with session_scope() as s:
         ctx = _ctx(s)
         th = ctx["profile"]["thresholds"]["pendiente_revision"]

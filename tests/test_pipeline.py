@@ -231,3 +231,12 @@ def test_repair_missing_links_for_saved_offers(db):
     assert links["Coordinador de Soporte TI"].endswith("BBB222")
     assert links["Puesto que no está en el correo"] is None
     assert pipe.repair_missing_links() is True  # ya hecho: no vuelve a leer correos
+
+
+def test_link_for_repeated_title_uses_company():
+    from app.text_utils import link_for_title
+    text = ("Jefe de Sistemas Consultora Andina SAC Lima Postular https://x.example/a1\n"
+            "Jefe de Sistemas Retail Norte Lima Postular https://x.example/b2\n")
+    assert link_for_title(text, "Jefe de Sistemas", "Retail Norte") == "https://x.example/b2"
+    assert link_for_title(text, "Jefe de Sistemas", "Consultora Andina SAC") == "https://x.example/a1"
+    assert link_for_title(text, "Jefe de Sistemas") == "https://x.example/a1"

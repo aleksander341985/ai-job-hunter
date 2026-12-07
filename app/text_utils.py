@@ -49,20 +49,24 @@ def email_text(plain: str, html: str) -> str:
     return html_to_text(html)
 
 
-def link_for_title(text: str, title: str) -> str | None:
-    """Primer enlace útil que aparece después del título del aviso (y antes del siguiente aviso)."""
+def link_for_title(text: str, title: str, company: str | None = None) -> str | None:
+    """Primer enlace útil que aparece después del título del aviso. Si el título se repite en el
+    correo (p. ej. dos «Jefe de Sistemas»), se prefiere la aparición seguida de la empresa."""
     want = normalize(title)
     if not want or not text:
         return None
     norm = normalize(text)
-    pos = norm.find(want)
-    if pos < 0:
+    starts = [m.start() for m in re.finditer(re.escape(want), norm)]
+    if not starts:
         return None
-    # normalize() conserva la cantidad de caracteres salvo espacios repetidos: ubicar en el texto
-    # normalizado y buscar la URL en el mismo texto normalizado, luego recuperar la original.
-    originals = [m.group(0).rstrip(".,;") for m in _URL_RE.finditer(text)]
-    by_norm = {normalize(u): u for u in originals}
-    for m in _URL_RE.finditer(norm[pos + len(want):]):
+    co = normalize(company or "")
+    if co and len(starts) > 1:
+        def block(p: int) -> str:  # del título hasta el siguiente enlace (el aviso completo)
+            nxt = _URL_RE.search(norm, p)
+            return norm[p:nxt.start() if nxt else len(norm)]
+        starts.sort(key=lambda p: co not in block(p))
+    by_norm = {normalize(u): u for u in (m.group(0).rstrip(".,;") for m in _URL_RE.finditer(text))}
+    for m in _URL_RE.finditer(norm[starts[0] + len(want):]):
         url = m.group(0).rstrip(".,;")
         if any(w in url for w in _SKIP_LINK_WORDS):
             continue

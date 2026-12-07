@@ -42,7 +42,7 @@
       <form method="post" action="/ofertas/{{ o.id }}/estado" class="actions">
         <input type="hidden" name="back" value="{{ request.url.path }}?{{ request.url.query }}">
         {% if o.apply_link %}<a class="btn small apply-btn" href="{{ o.apply_link }}" target="_blank" rel="noopener">Postular</a>
-        {% else %}<span class="apply-btn placeholder" aria-hidden="true"></span>{% endif %}
+        {% else %}<a class="btn small ghost apply-btn" href="{{ search_url(o) }}" target="_blank" rel="noopener" title="El correo no traía el enlace: busca el aviso en la web">Buscar</a>{% endif %}
         <a class="icon-btn" href="/ofertas/{{ o.id }}/cv" title="Generar CV adaptado" aria-label="Generar CV adaptado">📄</a>
         {% if o.status != 'postulada' %}<button class="icon-btn" name="status" value="postulada" title="Marcar como postulada" aria-label="Marcar como postulada">✓</button>
         {% else %}<span class="icon-btn placeholder" aria-hidden="true"></span>{% endif %}

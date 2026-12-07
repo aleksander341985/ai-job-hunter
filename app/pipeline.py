@@ -205,11 +205,11 @@ class Pipeline:
             seen = set(kv_get(s, LINKS_REPAIR_SEEN, []) or [])
             rows = s.scalars(select(Offer).where(Offer.apply_link.is_(None), Offer.email_ids.is_not(None))
                              .order_by(Offer.score.desc())).all()
-            todo: dict[str, list[tuple[int, str]]] = {}
+            todo: dict[str, list[tuple[int, str, str | None]]] = {}
             for o in rows:
                 for mid in (o.email_ids or []):
                     if mid not in seen:
-                        todo.setdefault(mid, []).append((o.id, o.title))
+                        todo.setdefault(mid, []).append((o.id, o.title, o.company))
                         break
         fixed = 0
         finished = True
@@ -224,8 +224,8 @@ class Pipeline:
             found = {}
             if msg is not None:
                 text = email_text(msg.text, msg.html)
-                for oid, title in offers:
-                    link = link_for_title(text, title)
+                for oid, title, company in offers:
+                    link = link_for_title(text, title, company)
                     if link:
                         found[oid] = link
             with session_scope() as s:
@@ -327,7 +327,7 @@ class Pipeline:
                     d["company"] = PORTAL_COMPANY[portal_key]
                 d["apply_link"] = link_map.get(d["link_ref"].strip("[]")) if d.get("link_ref") else None
                 if not d["apply_link"]:
-                    d["apply_link"] = link_for_title(text, d.get("title") or "")
+                    d["apply_link"] = link_for_title(text, d.get("title") or "", d.get("company"))
                 offers_in.append(d)
         if ai is None and email_type != "proceso_seleccion":
             for r in rules.extract_offers(portal_key, msg.subject, text, msg.html or None):

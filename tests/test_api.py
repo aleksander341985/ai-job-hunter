@@ -268,3 +268,20 @@ def test_pending_view_respects_chosen_minimum_score(monkeypatch, db):
         page = c.get(f"/ofertas?vista=pendientes&min_score={v}&tech=0").text
         assert row in page and f'<option value="{v}" selected' in page, v
     assert row not in c.get("/ofertas?vista=pendientes&min_score=0&tech=0&status=guardada").text
+
+
+def test_offers_page_repairs_links_and_offers_search_fallback(monkeypatch, db):
+    from tests.test_pipeline import BUMERAN_HTML, BUMERAN_PLAIN
+    gm = FakeGmail([make_msg("b9", "no_reply@bumeran.com", "Empleos para ti", BUMERAN_PLAIN, BUMERAN_HTML)])
+    c = _client(monkeypatch, db, gm)
+    monkeypatch.setattr("app.gmail_client.has_credentials", lambda: True)
+    monkeypatch.setattr(main, "_links_repaired", False)
+    with db.session_scope() as s:
+        s.add(db.Offer(fingerprint="a", title="Jefe de Sistemas", company="Consultora Andina SAC",
+                       email_ids=["b9"], portal_key="bumeran", score=88))
+        s.add(db.Offer(fingerprint="b", title="Gerente de Innovación", company="Empresa confidencial",
+                       email_ids=["borrado"], portal_key="bumeran", score=87))
+    html = c.get("/ofertas?tech=0").text  # al abrir la página se recuperan los enlaces
+    assert 'href="https://delivery.bumeran.com/NOF?id=AAA111"' in html
+    assert "google.com/search?q=%22Gerente+de+Innovaci%C3%B3n%22+site%3Abumeran.com.pe" in html
+    assert "confidencial" not in html.split("google.com/search?q=")[1].split('"')[0]
