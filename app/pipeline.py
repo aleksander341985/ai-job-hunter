@@ -17,11 +17,15 @@ from .gmail_client import GmailClient, GmailMessage
 from .portals import (PORTAL_COMPANY, detect_known_portal, gmail_query_for_portals, looks_like_job_email,
                       sender_domain, set_custom_portals)
 from .scoring import LEVEL_FIT, LEVEL_GROWTH, compute_score, location_score, salary_score, skills_overlap
-from .text_utils import clean_text, compact_links, fingerprint, html_to_text, normalize, truncate
+from .text_utils import compact_links, email_text, fingerprint, link_for_title, normalize, truncate
 
 log = logging.getLogger(__name__)
 NON_TECH_CAP = 45
 TARGET_EXPERIENCE_FLOOR = 85  # un puesto que agregaste tú cuenta como alineado a tu búsqueda
+
+
+LINKS_REPAIR_KEY = "links_repair_v1"
+LINKS_REPAIR_SEEN = "links_repair_v1_seen"
 
 
 def load_custom_portals(s: Session) -> None:
@@ -191,6 +195,53 @@ class Pipeline:
         log.info("Backfill: %d correos candidatos en los últimos %d días", len(ids), days)
         return self.process_ids(list(reversed(ids)), alerts=False)
 
+    def repair_missing_links(self) -> bool:
+        """Completa el enlace «Postular» de ofertas ya guardadas que no lo tienen (p. ej. de Bumeran,
+        cuyo texto plano no trae enlaces). Relee el correo original; no usa IA. Devuelve True al terminar."""
+        import time as _time
+        with session_scope() as s:
+            if kv_get(s, LINKS_REPAIR_KEY):
+                return True
+            seen = set(kv_get(s, LINKS_REPAIR_SEEN, []) or [])
+            rows = s.scalars(select(Offer).where(Offer.apply_link.is_(None), Offer.email_ids.is_not(None))
+                             .order_by(Offer.score.desc())).all()
+            todo: dict[str, list[tuple[int, str]]] = {}
+            for o in rows:
+                for mid in (o.email_ids or []):
+                    if mid not in seen:
+                        todo.setdefault(mid, []).append((o.id, o.title))
+                        break
+        fixed = 0
+        finished = True
+        for mid, offers in todo.items():
+            if self.deadline is not None and _time.monotonic() > self.deadline:
+                finished = False
+                break
+            try:
+                msg = self.gmail.get_message(mid)
+            except Exception:  # noqa: BLE001  (correo borrado o inaccesible)
+                msg = None
+            found = {}
+            if msg is not None:
+                text = email_text(msg.text, msg.html)
+                for oid, title in offers:
+                    link = link_for_title(text, title)
+                    if link:
+                        found[oid] = link
+            with session_scope() as s:
+                for oid, link in found.items():
+                    row = s.get(Offer, oid)
+                    if row is not None and not row.apply_link:
+                        row.apply_link = link
+                        fixed += 1
+                seen.add(mid)
+                kv_set(s, LINKS_REPAIR_SEEN, sorted(seen))
+        if finished:
+            with session_scope() as s:
+                kv_set(s, LINKS_REPAIR_KEY, utcnow().isoformat())
+        log.info("Enlaces «Postular» recuperados: %d (%s)", fixed, "terminado" if finished else "continúa luego")
+        return finished
+
     def sync_recent(self, days: int = 1) -> list[ProcessResult]:
         self._purge_errors()
         with session_scope() as s:
@@ -230,7 +281,7 @@ class Pipeline:
 
         # Fase 2 (SIN conexión a la base de datos abierta): detección, IA y reglas.
         # Neon corta las transacciones inactivas, y la IA puede tardar varios segundos.
-        text = clean_text(msg.text) if len(msg.text or "") > 200 or not msg.html else html_to_text(msg.html)
+        text = email_text(msg.text, msg.html)
         own = self.own_email()
         portal = detect_known_portal(msg.sender)
         portal_key, portal_name = (portal.key, portal.name) if portal else (None, None)
@@ -275,6 +326,8 @@ class Pipeline:
                 if not d.get("company") and PORTAL_COMPANY.get(portal_key):
                     d["company"] = PORTAL_COMPANY[portal_key]
                 d["apply_link"] = link_map.get(d["link_ref"].strip("[]")) if d.get("link_ref") else None
+                if not d["apply_link"]:
+                    d["apply_link"] = link_for_title(text, d.get("title") or "")
                 offers_in.append(d)
         if ai is None and email_type != "proceso_seleccion":
             for r in rules.extract_offers(portal_key, msg.subject, text, msg.html or None):

@@ -139,6 +139,7 @@ def _pending_work(budget_s: float) -> int:
     atiende una solicitud, así que esto se llama dentro de las notificaciones de Gmail y de la
     sincronización programada; lo que no alcance, continúa en la siguiente."""
     _check_portal_changes()
+    _repair_links(min(budget_s, 20))
     n_new = _requeue_newly_known_portals()
     if n_new:
         log.info("Portales nuevos reconocidos: %d correos ignorados antes se analizarán ahora", n_new)
@@ -153,6 +154,28 @@ def _pending_work(budget_s: float) -> int:
         return _run_pending_backfill(budget_s)
     finally:
         release_lease("backfill_lease", INSTANCE_ID)
+
+
+def _repair_links(budget_s: float) -> None:
+    """Una vez: recupera el enlace «Postular» de ofertas guardadas sin él (relee el correo original)."""
+    from .gmail_client import has_credentials
+    from .pipeline import LINKS_REPAIR_KEY
+    if not has_credentials():
+        return
+    with session_scope() as s:
+        if kv_get(s, LINKS_REPAIR_KEY):
+            return
+    if not try_lease("links_repair_lease", INSTANCE_ID):
+        return
+    try:
+        import time as _time
+        pipe = _pipeline()
+        pipe.deadline = _time.monotonic() + budget_s
+        pipe.repair_missing_links()
+    except Exception:  # noqa: BLE001  (sin Gmail conectado, etc.: se reintenta en la próxima)
+        log.exception("No se pudieron recuperar los enlaces de postulación")
+    finally:
+        release_lease("links_repair_lease", INSTANCE_ID)
 
 
 def _run_pending_backfill(budget_s: float | None = None) -> int:

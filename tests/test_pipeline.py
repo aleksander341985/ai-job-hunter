@@ -183,3 +183,51 @@ def test_ey_job_alerts(db):
         assert o.company == "EY" and o.location == "Lima, PE" and o.portal_key == "ey"
         assert o.apply_link.startswith("https://careers.ey.com/ey/job/") and o.score >= 85
         assert s.get(db.PortalRow, "ey").name == "EY Job Alerts"
+
+
+# Bumeran: el texto plano no trae ningún enlace; solo el HTML los tiene.
+BUMERAN_PLAIN = ("Hola, te acercamos estos empleos que encontramos para ti\n" + " \n" * 60 +
+                 "Publicado hace 9 días\nJefe de Sistemas\nConsultora Andina SAC\nLima, Lima\nFull-time\nPresencial\n"
+                 "Postulación rápida\nPublicado hace 3 días\nCoordinador de Soporte TI\nRetail Norte\nLima\nPostularme\n")
+BUMERAN_HTML = """<html><body><p>Hola, te acercamos estos empleos</p>
+<table><tr><td>Publicado hace 9 días</td></tr><tr><td>Jefe de Sistemas</td></tr><tr><td>Consultora Andina SAC</td></tr>
+<tr><td>Lima, Lima</td></tr><tr><td><a href="https://delivery.bumeran.com/NOF?id=AAA111">Postulación rápida</a></td></tr></table>
+<table><tr><td>Publicado hace 3 días</td></tr><tr><td>Coordinador de Soporte TI</td></tr><tr><td>Retail Norte</td></tr>
+<tr><td>Lima</td></tr><tr><td><a href="https://delivery.bumeran.com/NOF?id=BBB222">Postularme</a></td></tr></table>
+<a href="https://delivery.bumeran.com/NOF?id=ZZZ&fl=preferencias">Preferencias</a></body></html>"""
+
+
+class BumeranAnalyzer:
+    """La IA no devuelve link_ref (no había enlaces): el enlace se recupera por el título."""
+    def analyze(self, sender, subject, text):
+        assert "[L" in text  # ahora el texto analizado sí trae enlaces (desde el HTML)
+        return AIEmailAnalysis(email_type="alerta_ofertas", process_company="", process_position="",
+                               process_stage="", offers=[_offer(
+            title="Jefe de Sistemas", company="Consultora Andina SAC", sector="Servicios",
+            location="Lima, Lima", modality="presencial", experience_years=5, knowledge=["redes"],
+            management=["proveedores"], level="jefe", is_technology=True, link_ref="",
+            experience_fit=90, technical_fit=85, growth=60, evaluation=["Buena coincidencia."])])
+
+
+def test_bumeran_links_come_from_html(db):
+    msg = make_msg("b1", "no_reply@bumeran.com", "Empleos para ti", BUMERAN_PLAIN, BUMERAN_HTML)
+    Pipeline(FakeGmail([msg]), BumeranAnalyzer(), dry_run=False).process_ids(["b1"], alerts=False)
+    with db.session_scope() as s:
+        o = s.scalar(select(db.Offer).where(db.Offer.title == "Jefe de Sistemas"))
+        assert o.apply_link == "https://delivery.bumeran.com/NOF?id=AAA111"
+
+
+def test_repair_missing_links_for_saved_offers(db):
+    msg = make_msg("b2", "no_reply@bumeran.com", "Empleos para ti", BUMERAN_PLAIN, BUMERAN_HTML)
+    with db.session_scope() as s:
+        for t in ("Jefe de Sistemas", "Coordinador de Soporte TI", "Puesto que no está en el correo"):
+            s.add(db.Offer(fingerprint=t, title=t, email_ids=["b2"], portal_key="bumeran", score=80))
+    pipe = Pipeline(FakeGmail([msg]), None, dry_run=False)
+    assert pipe.repair_missing_links() is True
+    with db.session_scope() as s:
+        links = {o.title: o.apply_link for o in s.scalars(select(db.Offer)).all()}
+        assert db.kv_get(s, "links_repair_v1")
+    assert links["Jefe de Sistemas"].endswith("AAA111")
+    assert links["Coordinador de Soporte TI"].endswith("BBB222")
+    assert links["Puesto que no está en el correo"] is None
+    assert pipe.repair_missing_links() is True  # ya hecho: no vuelve a leer correos
